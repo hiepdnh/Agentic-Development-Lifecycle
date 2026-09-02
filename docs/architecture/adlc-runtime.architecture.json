@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Agentic Development Lifecycle — Runtime Architecture",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [1380, 680],
+    "repository": {
+      "url": "https://github.com/hiepdnh/Agentic-Development-Lifecycle",
+      "revision": "5a40186bac5ec016b8f4440537b334347b97dbde"
+    },
+    "views": [
+      {
+        "id": "primary-path",
+        "label": "Primary path",
+        "focus": ["developer", "installer", "pack", "host", "orchestrator", "subagents"],
+        "note": "Install once from npm, then every skill invocation flows host to orchestrator to subagents."
+      },
+      {
+        "id": "trust",
+        "label": "Trust boundaries",
+        "focus": ["host", "model", "orchestrator", "subagents", "mcpsrv"],
+        "note": "Only the agent host holds model credentials; framework code makes no network calls."
+      },
+      {
+        "id": "artifacts",
+        "label": "Artifacts and read-side",
+        "focus": ["orchestrator", "taskdocs", "mcpsrv", "dashboard"],
+        "note": "Task and baseline docs are the durable state; MCP and the dashboard only read them."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "developer",
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "CLI + IDE session",
+      "pos": [40, 260],
+      "size": [160, 72]
+    },
+    {
+      "id": "npmreg",
+      "type": "external",
+      "label": "npm registry",
+      "sublabel": "Public registry",
+      "tag": "agentic-development-lifecycle@1.3.0",
+      "pos": [275, 10],
+      "size": [160, 72]
+    },
+    {
+      "id": "installer",
+      "type": "backend",
+      "label": "Installer CLI",
+      "sublabel": "bin/install.js · Node >=16",
+      "tag": "6 platform targets",
+      "pos": [275, 260],
+      "size": [160, 72],
+      "sources": [
+        { "path": "bin/install.js", "label": "argv, guardrails, target writes" },
+        { "path": "package.json", "line": 5, "label": "bin entry point" },
+        { "path": "bin/transformers/codex.js", "label": "host-neutral rewrite" }
+      ]
+    },
+    {
+      "id": "skillsource",
+      "type": "database",
+      "label": "Skill + agent sources",
+      "sublabel": "35 skills × VN/EN/JA",
+      "tag": ".claude + .opencode",
+      "pos": [275, 510],
+      "size": [160, 72],
+      "sources": [
+        { "path": ".claude/skills/dev-analyze/SKILL.md", "label": "canonical VN skill source" },
+        { "path": "agents/planner.md", "label": "subagent contract" }
+      ]
+    },
+    {
+      "id": "pack",
+      "type": "database",
+      "label": "Installed skill pack",
+      "sublabel": "per-host target dirs",
+      "tag": "ADLC managed section",
+      "pos": [470, 510],
+      "size": [160, 72]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model provider API",
+      "sublabel": "HTTPS inference",
+      "tag": "host-managed credentials",
+      "pos": [665, 10],
+      "size": [160, 72]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "AI agent host",
+      "sublabel": "Claude Code · Cursor · Codex",
+      "tag": "cwd = workspace",
+      "pos": [665, 260],
+      "size": [160, 72]
+    },
+    {
+      "id": "mcpsrv",
+      "type": "backend",
+      "label": "adlc-tasks MCP server",
+      "sublabel": "stdio JSON-RPC 2.0",
+      "tag": "read-only · PoC",
+      "pos": [665, 510],
+      "size": [160, 72],
+      "sources": [
+        { "path": "mcp-server/adlc-tasks/server.js", "line": 156, "label": "get_task_status tool" }
+      ]
+    },
+    {
+      "id": "orchestrator",
+      "type": "backend",
+      "label": "Orchestrator skill",
+      "sublabel": "Risk-gated skill",
+      "tag": "/dev-analyze · /dev-autopilot",
+      "pos": [925, 260],
+      "size": [160, 72],
+      "sources": [
+        { "path": ".claude/skills/dev-autopilot/SKILL.md", "label": "autonomy harness" },
+        { "path": "docs/risk-classifier.md", "label": "R-01..R-10 lane gate" },
+        { "path": "assets/ask-first-gates.md", "label": "hard-stop gates" }
+      ]
+    },
+    {
+      "id": "taskdocs",
+      "type": "database",
+      "label": "Task + baseline docs",
+      "sublabel": "docs/tasks · screens · api",
+      "tag": "audit.md append-only",
+      "pos": [925, 510],
+      "size": [160, 72],
+      "sources": [
+        { "path": "templates/audit.md", "label": "append-only audit log" },
+        { "path": "templates/verification.md", "label": "AC evidence" },
+        { "path": "templates/review-log.md", "label": "per-round verdict" }
+      ]
+    },
+    {
+      "id": "subagents",
+      "type": "backend",
+      "label": "Subagent tier",
+      "sublabel": "Read-only agents",
+      "tag": "12 contracts · haiku | sonnet",
+      "pos": [1185, 260],
+      "size": [160, 72],
+      "sources": [
+        { "path": "agents/autopilot-reviewer.md", "label": "evaluator A" },
+        { "path": "agents/autopilot-adversary.md", "label": "evaluator B, blind" }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "type": "frontend",
+      "label": "Dashboard generator",
+      "sublabel": "docs/dashboard.html",
+      "tag": "git log via execFileSync",
+      "pos": [1185, 510],
+      "size": [160, 72],
+      "sources": [
+        { "path": "bin/dashboard.js", "line": 11, "label": "HTML output path" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Framework package · git-tracked source",
+      "wraps": ["installer", "skillsource"],
+      "pad": 26
+    },
+    {
+      "kind": "security-group",
+      "label": "Agent sandbox · .claude/settings.json allow/deny",
+      "wraps": ["host", "orchestrator", "subagents"],
+      "pad": 20
+    },
+    {
+      "kind": "region",
+      "label": "Target project workspace · installed pack + artifacts",
+      "wraps": ["pack", "mcpsrv", "taskdocs", "dashboard"],
+      "pad": 34
+    }
+  ],
+  "connections": [
+    {
+      "id": "dev-runs-installer",
+      "from": "developer",
+      "to": "installer",
+      "label": "npx --yes",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "npm-tarball",
+      "from": "npmreg",
+      "to": "installer",
+      "label": "tarball @1.3.0",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "read-sources",
+      "from": "skillsource",
+      "to": "installer",
+      "label": "SKILL.md + agents",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "write-pack",
+      "from": "installer",
+      "to": "pack",
+      "label": "write targets",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "load-pack",
+      "from": "pack",
+      "to": "host",
+      "label": "auto-trigger",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "model-inference",
+      "from": "host",
+      "to": "model",
+      "label": "HTTPS inference",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDy": -30
+    },
+    {
+      "id": "invoke-skill",
+      "from": "host",
+      "to": "orchestrator",
+      "label": "/role-command",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "spawn-subagents",
+      "from": "orchestrator",
+      "to": "subagents",
+      "label": "spawn (JSON)",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "write-artifacts",
+      "from": "orchestrator",
+      "to": "taskdocs",
+      "label": "write + audit",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "mcp-reads-docs",
+      "from": "taskdocs",
+      "to": "mcpsrv",
+      "label": "read-only",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "mcp-serves-host",
+      "from": "mcpsrv",
+      "to": "host",
+      "label": "stdio JSON-RPC",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDx": 40
+    },
+    {
+      "id": "scan-tasks",
+      "from": "taskdocs",
+      "to": "dashboard",
+      "label": "scan + git log",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Distribution and verification",
+      "items": [
+        "npx installs from npm; one flag selects the platform",
+        "installer-smoke.yml covers 6 platforms every PR",
+        "task-to-pr-executor.js is in-flight, untracked",
+        "Guardrails keep edits outside ADLC:START/END markers"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Agent execution",
+      "items": [
+        "35 skills auto-trigger or run as /role-command",
+        "Risk classifier assigns tiny, normal, or high-risk",
+        "12 subagent contracts: haiku tier, sonnet tier",
+        "/dev-autopilot runs two blind evaluators, one re-check"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Trust and artifacts",
+      "items": [
+        "settings.json allows edits, denies reset --hard",
+        "Ask First gates hard-stop on auth and new PII",
+        "Installer and MCP server make zero network calls",
+        "Task docs are durable; dashboard.js reads git log"
+      ]
+    }
+  ]
+}
