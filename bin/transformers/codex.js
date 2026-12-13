@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { isExplicitOnly, OPENAI_YAML } = require('../invocation-policy');
 
 const START_MARKER = '<!-- ADLC:START -->';
 const END_MARKER = '<!-- ADLC:END -->';
@@ -70,6 +71,12 @@ function copyAndTransform(srcDir, dstDir, opts = {}) {
     fs.mkdirSync(skillDir, { recursive: true });
     const source = fs.readFileSync(sourcePath, 'utf8');
     fs.writeFileSync(destinationPath, transformSkill(source, skillName));
+    // metadata.adlc-invocation: explicit → opt out of implicit invocation (explicit $skill still works).
+    const policyPath = path.join(skillDir, 'agents', 'openai.yaml');
+    if (isExplicitOnly(source)) {
+      fs.mkdirSync(path.dirname(policyPath), { recursive: true });
+      fs.writeFileSync(policyPath, OPENAI_YAML);
+    }
     for (const agentName of referencedAgents(source)) {
       const agentPath = path.join(agentsDir, agentName);
       if (!fs.existsSync(agentPath)) continue;

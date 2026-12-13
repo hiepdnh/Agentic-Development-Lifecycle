@@ -17,11 +17,31 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   - **Tier 2 trigger eval** (`scripts/eval/trigger-eval.js`, `npm run eval:trigger`) runs on the live model with positive, negative and confusable cases. It reports pass@k / pass^k, per-skill recall/precision and a confusion list, writes an HTML report, and supports `--compare` for regression gating. It can also be run manually from CI (`trigger-eval.yml`).
 - `tests/evals/trigger-cases.jsonl`: 40 negative and confusable cases (e.g. qa-ut vs qa-it vs qa-testplan, dev-review vs sec-review vs arch-review).
 - Trigger prompts for `dev-autopilot`, `qa-ut` and `qa-it` (vi/en/ja).
+- **Explicit-only invocation** for `/dev-autopilot`, `/install`, `/pm-kickoff`. Canonical skills declare `metadata: { adlc-invocation: explicit }`, which keeps them spec-conformant. The installer injects `disable-model-invocation: true` (Claude Code), or writes `agents/openai.yaml` with `policy.allow_implicit_invocation: false` (Codex / Copilot CLI). These skills no longer auto-trigger; users type the command (`bin/invocation-policy.js`).
+- **Agentic security baseline** (OWASP Top 10 for Agentic Applications 2026):
+  - **R-11 Agents Rule of Two** in `docs/risk-classifier*.md`: untrusted input + secrets/PII + external effect is a Hard Trigger.
+  - Ask First #11–#12: Rule of Two, and new MCP/plugin/hook/agent tool permissions.
+  - ASI01–ASI10 checklist in `/sec-review`.
+  - ASI threat model in `docs/agent-harness*.md`.
+  - `/dev-autopilot` refuses to run while R-11 holds.
+  - New `templates/settings.sandbox.json` (Claude Code sandbox profile with a network allowlist and secret/egress denies).
+- Lint rule **L024** (`--install`): explicit-only skills must receive the host switch. Codex/Copilot installs are now also checked by `validate-codex-skills.js`.
 - **`--lite` install flag** — `npx agentic-development-lifecycle --yes --lite` installs the 8-skill Developer Lite subset (`/dev-analyze` `/dev-implement` `/dev-review` `/dev-pr` `/dev-debug` `/sec-review` `/arch-adr` `/docs-update`) plus 4 supporting agents, using a slim `bin/CLAUDE.lite.md`. Combines with `--lang ja|en|vi`. Claude Code only — rejects combinations with `--opencode/--cursor/--antigravity`.
 
 ### Removed
 
 - **`packages/developer-lite/`** — the standalone sub-package and its broken `npx github:hiepdnh/Agentic-Development-Lifecycle/packages/developer-lite --yes` install path (npm doesn't support subdirectories of GitHub repos via npx, so the command silently no-op'd). Use `--lite` on the main installer instead.
+
+### Changed
+
+- **Lint is stricter.** L007 now rejects top-level frontmatter keys outside the Agent Skills spec (claude.ai and the Skills API reject them). L011 (>500 lines) is now an error.
+- **CI** validates on Node 18, 20 and 22. `engines.node` is raised to `>=18`. The package description and keywords now mention Codex CLI and Copilot CLI.
+- **CLAUDE.md drift fixed:**
+  - OpenCode file count.
+  - `/qa-ut` and `/qa-it` added to the command table.
+  - `api-designer` and `screen-designer` added to the agents table.
+  - The permissions section now matches `settings.json`: `git push` is not denied.
+  - Format-matrix count corrected.
 
 ### Fixed
 

@@ -82,7 +82,25 @@ Failure là feedback; không được sửa AC hoặc làm yếu test để tạ
 - Escalate sau hai giả thuyết khác nhau cùng thất bại trên một blocker, baseline fail không giải thích được, requirement conflict, hoặc hết iteration budget.
 - Reviewer chỉ đọc; reviewer không được sửa implementation hay tự waive finding.
 - Không push, merge, release hoặc thay đổi production nếu chưa được cấp quyền riêng.
+- **Rule of Two (R-11)**: autopilot từ chối chạy autonomous khi task đủ cả 3 — input không tin cậy, secret/PII, tác động ra ngoài. Phải loại bỏ 1 điều kiện (ví dụ: sandbox với `templates/settings.sandbox.json`, token read-only, tắt push/PR) hoặc chuyển manual lane; approval không mở khóa.
 - `agent-state.md`, `analysis.md`, `verification.md`, `review-log-R[N].md` là handoff context; không phụ thuộc chat history.
+
+## Threat model (OWASP Agentic Top 10)
+
+| ASI | Rủi ro trong ADLC | Control hiện có |
+|---|---|---|
+| ASI01 Agent Goal Hijack | Issue/PR/file khách chứa chỉ dẫn độc hại | Rule of Two (R-11); objective/AC cố định trong `agent-state.md`, không lấy từ nội dung đọc được |
+| ASI02 Tool Misuse | Autopilot chạy lệnh ngoài envelope | "Lệnh được phép chạy" khai báo ở Bước 0; permission deny trong settings; sandbox template |
+| ASI03 Identity & Privilege Abuse | Agent dùng token quyền rộng | Token read-only khi có input không tin cậy; push/PR cần quyền riêng |
+| ASI04 Supply Chain | Skill/MCP/plugin chưa review | Ask First #12; `/sec-review` checklist ASI |
+| ASI05 Unexpected Code Execution | Lệnh shell sinh từ output LLM | `autoAllowBashIfSandboxed: false`; evaluator read-only |
+| ASI06 Memory & Context Poisoning | `agent-state.md` / audit bị ghi nội dung độc hại | State là file trong repo, review qua diff; không auto-load memory dùng chung |
+| ASI07 Inter-Agent Communication | Evaluator trả verdict tự do | JSON verdict theo schema (`agents/autopilot-*.md`); 2 evaluator mù với nhau |
+| ASI08 Cascading Failures | Loop khuếch đại lỗi | Iteration budget; escalate sau 2 giả thuyết fail |
+| ASI09 Human-Agent Trust | Human approve handoff mù | Evidence-based handoff: AC → command output; anti-sycophancy re-check |
+| ASI10 Rogue Agents | Agent hành động ngoài scope, không dừng được | `audit.md` append-only; worktree riêng; không push/merge khi chưa cấp quyền |
+
+**Sandbox profile**: `templates/settings.sandbox.json` bật Claude Code sandbox (network allowlist, chặn unsandboxed command) và deny đọc `.env`/secrets, `curl`/`wget`, `git push`. Merge vào `.claude/settings.local.json` của worktree chạy autopilot và chỉnh `allowedDomains` theo dự án. Sandbox chạy trên macOS, Linux và WSL2 (Windows native cần WSL2). Sandbox giảm rủi ro nhưng không phải ranh giới bảo mật tuyệt đối.
 
 ## Điều kiện hoàn tất
 

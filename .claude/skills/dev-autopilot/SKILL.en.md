@@ -4,6 +4,8 @@ description: >
   Run a coding task through an autonomy harness: baseline, incremental loop, validation,
   independent review, and controlled escalation. Triggers when the user says "autopilot",
   "run the full task autonomously", "autonomous agent loop", or types /dev-autopilot.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # Skill: /dev-autopilot
@@ -25,9 +27,11 @@ for. Read `docs/agent-harness.en.md` and follow it as the operating contract thr
 
 ### Step 0 — Risk and autonomy gate
 
-Classify the task with `docs/risk-classifier.md`: input type, which R-01..R-10 items apply, and the
+Classify the task with `docs/risk-classifier.md`: input type, which R-01..R-11 items apply, and the
 tiny/normal/high-risk lane. On a Hard Trigger → use the `⚠️ Ask First Gate` format in
 `assets/ask-first-gates.md` and stop for senior confirmation before continuing.
+
+**Rule of Two (R-11) — refusal condition**: if the task meets all 3 — (a) the loop will read untrusted input (issues/comments from people outside the team, client files, web, third-party tool output), (b) the environment holds secrets/PII/sensitive systems, (c) the envelope allows external actions (network, push/PR, API calls, sending messages) — **autopilot must not run**. Propose removing 1 condition (sandbox `templates/settings.sandbox.json`, read-only token, drop push/PR authority) or switch to the manual lane `/dev-analyze`. Senior approval does not unlock R-11.
 
 Use `AskUserQuestion` once, before running anything, to confirm: Task ID, objective/ACs, base branch or
 worktree, allowed commands, iteration budget (default 3), and PR authority. **High-risk approval does not
@@ -155,5 +159,6 @@ Artifacts:
   security/architecture review or the evaluator verdict.
 - The evaluators are read-only; they may not modify the implementation or waive their own findings.
 - Do not push, merge, release, or change production without separate authority.
+- Do not run when R-11 (Rule of Two) = YES; continue only after 1 condition has been removed.
 - `agent-state.md`, `verification.md`, and `review-log-R[N].md` are handoff context — never rely on chat
   history.

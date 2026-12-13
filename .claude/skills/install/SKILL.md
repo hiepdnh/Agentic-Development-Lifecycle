@@ -5,6 +5,8 @@ description: >
   Không dùng shell, chỉ dùng Glob/Read/Write tools.
   Trigger khi: user nói "cài framework", "install skill pack", "setup ADL framework",
   "copy commands vào project", hoặc gõ /install.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # Skill: /install

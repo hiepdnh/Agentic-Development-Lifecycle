@@ -35,6 +35,7 @@ description: >
 - CORS 設定の変更
 - 暗号実装の変更
 - 新しい外部 API 連携の追加
+- Rule of Two (R-11) の 3 条件をすべて満たす Agent / LLM、または MCP サーバー、プラグイン、フック、Agent のツール権限の追加・変更
 
 ### ❌ NEVER DO（絶対に行わない）
 - 独自の暗号化を実装する（標準ライブラリを使用すること）
@@ -52,9 +53,9 @@ description: >
 
 コード差分を読むサブエージェントを生成する:
 
-> "Read git diff and look for: authentication logic, authorization checks, data storage, external API calls, input validation, cryptography usage. Return file:line for each finding."
+> "Read git diff and look for: authentication logic, authorization checks, data storage, external API calls, input validation, cryptography usage, AI agent/LLM/MCP/prompt/hook config. Return file:line for each finding."
 
-（意味: git diff を読み、認証ロジック、認可チェック、データ保存、外部 API 呼び出し、入力検証、暗号の使用箇所を探し、各指摘について file:line を返す。）
+（意味: git diff を読み、認証ロジック、認可チェック、データ保存、外部 API 呼び出し、入力検証、暗号の使用箇所、AI Agent / LLM / MCP / プロンプト / フックの設定を探し、各指摘について file:line を返す。）
 
 ### Step 2 — 分類とゲート
 
@@ -116,6 +117,27 @@ description: >
 ```
 
 **確認待ち。**
+
+---
+
+## OWASP Agentic Top 10 (ASI) チェックリスト
+
+差分が次のいずれかに関わる場合は、本表も追加で実施する: 製品内の AI / LLM 機能、プロンプト / システムプロンプト、MCP サーバー、フック、スキル、Agent 設定、または Agent のツール権限（`.claude/settings*.json`、`.mcp.json`、`AGENTS.md`）。出典: OWASP Top 10 for Agentic Applications 2026。
+
+| # | リスク | 確認方法 | 危険なパターン |
+|---|------|-------------|-------------------|
+| ASI01 | Agent Goal Hijack（Agent の目的乗っ取り） | 信頼できない入力（Issue、Web、顧客ファイル、ツール出力）がそのままプロンプト / 指示に渡っていないか？ | `req.body` / Web コンテンツをシステムプロンプトに連結; Agent が読み込んだ資料内の指示に従ってしまう |
+| ASI02 | Tool Misuse and Exploitation（ツールの悪用） | Agent が呼び出せるツールは何か？ パラメータは検証 / 許可リスト化されているか？ | `shell` / `http` ツールが任意のパラメータを受け付ける; ドメイン / パスの制限なし |
+| ASI03 | Identity and Privilege Abuse（ID・権限の濫用） | Agent は誰のクレデンシャルで、どの範囲の権限で動作しているか？ | Agent に管理者トークン / フルスコープの PAT を使用; 複数 Agent 間でトークンを共有 |
+| ASI04 | Agentic Supply Chain Vulnerabilities（サプライチェーン脆弱性） | 新規の MCP サーバー、プラグイン、スキル、モデルの入手元は？ バージョン固定 / レビュー済みか？ | `npx some-mcp@latest` でバージョン未固定; 未レビューの入手元からスキル / プラグインを導入 |
+| ASI05 | Unexpected Code Execution (RCE)（想定外のコード実行） | LLM の出力が `eval` / exec されたり、サンドボックスを経由せずにシェル実行されたりしていないか？ | `exec(llmOutput)`、サンドボックス外での `autoAllowBash` |
+| ASI06 | Memory & Context Poisoning（メモリ・コンテキスト汚染） | メモリ / RAG / ベクトルストアが信頼できない入力元のデータを受け入れていないか？ テナントごとに分離されているか？ | Web / ユーザーのコンテンツを共有の長期メモリへ自動書き込み |
+| ASI07 | Insecure Inter-Agent Communication（Agent 間通信の不備） | Agent 間のメッセージは認証され、スキーマが定義されているか？ | 子 Agent が返す自由形式テキストを親 Agent がコマンドとして実行 |
+| ASI08 | Cascading Failures（連鎖障害） | 1 ステップのエラー / ハルシネーションが Agent チェーン全体で増幅されないか？ サーキットブレーカー / 反復回数の上限はあるか？ | 上限のないループ; ステップ間で検証なし |
+| ASI09 | Human-Agent Trust Exploitation（人間の信頼の悪用） | UI / 出力が人間に内容を確認しないまま承認させる作りになっていないか？ リスクのある操作は差分 / 影響が明示されているか？ | 複数操作の一括承認; 要約によって機微な変更が見えなくなる |
+| ASI10 | Rogue Agents（暴走 Agent） | Agent の操作ログ / 監査証跡、キルスイッチ、スコープ制限はあるか？ | 監査ログなしでバックグラウンド実行される Agent; 停止 / 権限剥奪の手段がない |
+
+**Rule of Two (R-11)**: 変更により 1 つの Agent が 3 条件すべて — 信頼できない入力 + シークレット / PII + 外部への作用 — を満たす場合は **Ask First** に分類する（`docs/risk-classifier.md` R-11 を参照）。
 
 ---
 

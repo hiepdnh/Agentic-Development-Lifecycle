@@ -40,7 +40,25 @@ agent/human がログを読み返さずに即座に状況を把握できるよ�
 - 同じ blocker に対する異なる二つの仮説が失敗した場合、baseline failure を説明できない場合、要件競合、または iteration budget 到達時に escalation します。
 - Evaluator は read-only で、自身の finding を waive できません。
 - 別途許可なしに push、merge、release、production 変更を行いません。
+- **Rule of Two (R-11)**: タスクが 3 条件すべて — 信頼できない入力、シークレット / PII、外部への作用 — を満たす場合、autopilot は自律実行を拒否します。条件を 1 つ除去する（例: `templates/settings.sandbox.json` によるサンドボックス化、読み取り専用トークン、push / PR の無効化）か、手動レーンに切り替える必要があります。承認では解除できません。
 - `agent-state.md`、`analysis.md`、`verification.md`、`review-log-R[N].md` を handoff context とします。
+
+## Threat model (OWASP Agentic Top 10)
+
+| ASI | ADLC におけるリスク | 既存のコントロール |
+|---|---|---|
+| ASI01 Agent Goal Hijack | Issue / PR / 顧客ファイルに悪意ある指示が含まれる | Rule of Two (R-11)。目的 / AC は `agent-state.md` に固定し、読み込んだ内容からは取得しない |
+| ASI02 Tool Misuse | autopilot が envelope 外のコマンドを実行する | Step 0 で「許可するコマンド」を宣言。settings の permission deny。サンドボックステンプレート |
+| ASI03 Identity & Privilege Abuse | Agent が広い権限のトークンを使用する | 信頼できない入力がある場合は読み取り専用トークン。push / PR には別途権限が必要 |
+| ASI04 Supply Chain | 未レビューのスキル / MCP / プラグイン | Ask First #12。`/sec-review` の ASI チェックリスト |
+| ASI05 Unexpected Code Execution | LLM の出力から生成されたシェルコマンド | `autoAllowBashIfSandboxed: false`。evaluator は read-only |
+| ASI06 Memory & Context Poisoning | `agent-state.md` / 監査ログに悪意ある内容が書き込まれる | state はリポジトリ内のファイルで、差分でレビュー。共有メモリは自動ロードしない |
+| ASI07 Inter-Agent Communication | evaluator が自由形式の verdict を返す | スキーマに準拠した JSON verdict（`agents/autopilot-*.md`）。2 名の evaluator は互いに blind |
+| ASI08 Cascading Failures | ループがエラーを増幅する | iteration budget。2 つの仮説が失敗した時点でエスカレーション |
+| ASI09 Human-Agent Trust | 人間が内容を確認せずにハンドオフを承認する | 証跡ベースのハンドオフ: AC → コマンド出力。anti-sycophancy の再チェック |
+| ASI10 Rogue Agents | Agent がスコープ外で動作し、停止できない | `audit.md` は追記のみ。専用 worktree。権限付与前は push / merge しない |
+
+**サンドボックスプロファイル**: `templates/settings.sandbox.json` は Claude Code のサンドボックス（ネットワーク許可リスト、サンドボックス外コマンドのブロック）を有効化し、`.env` / シークレットの読み取り、`curl` / `wget`、`git push` を deny します。autopilot を実行する worktree の `.claude/settings.local.json` にマージし、`allowedDomains` をプロジェクトに合わせて調整してください。サンドボックスは macOS、Linux、WSL2 で動作します（Windows ネイティブ環境では WSL2 が必要）。サンドボックスはリスクを低減しますが、絶対的なセキュリティ境界ではありません。
 
 ## 完了条件
 

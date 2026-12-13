@@ -9,6 +9,7 @@ const antigravityTransformer = require('./transformers/antigravity');
 const codexTransformer = require('./transformers/codex');
 const copilotTransformer = require('./transformers/copilot');
 const { resolveInstalledRefs } = require('./resolve-refs');
+const { injectClaude } = require('./invocation-policy');
 
 const BANNER_CC = [
   ' ██╗   ██╗████████╗██╗    █████╗ ██████╗ ██╗      ██████╗ ',
@@ -267,10 +268,12 @@ function copyClaudeSkills(srcSkillsDir, dstSkillsDir, skillFilter = null) {
       const ddir = path.join(dstSkillsDir, t.folder);
       fs.mkdirSync(ddir, { recursive: true });
       const d = path.join(ddir, 'SKILL.md');
+      // Inject host-specific invocation switch (metadata.adlc-invocation: explicit → disable-model-invocation).
+      const write = () => fs.writeFileSync(d, injectClaude(fs.readFileSync(s, 'utf8')));
       if (fs.existsSync(d)) {
-        if (UPDATE) { fs.copyFileSync(s, d); updated++; } else { skipped++; }
+        if (UPDATE) { write(); updated++; } else { skipped++; }
       } else {
-        fs.copyFileSync(s, d); copied++;
+        write(); copied++;
       }
     }
   }

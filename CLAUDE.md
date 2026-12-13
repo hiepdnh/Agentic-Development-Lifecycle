@@ -13,7 +13,7 @@ Framework hỗ trợ toàn bộ SDLC cho mọi role. Dùng được cho bất k�
 This repo IS the framework source. Two hand-maintained skill trees serve as canonical sources:
 
 - `.claude/skills/` — Claude Code **Agent Skills** (35 skills × 3 langs = 105 `SKILL*.md` files). Each skill is a flat folder `.claude/skills/<role-command>/` holding `SKILL.md` (VN) + `SKILL.en.md` + `SKILL.ja.md`. Skills **auto-trigger** from their `description` frontmatter and can also be invoked explicitly as `/role-command` (e.g. `/ba-spec`).
-- `.opencode/skills/` — OpenCode hand port (102 files) with `task()` / `question()` syntax, nested `<role>/<name>.md`, invoked as `role:command`.
+- `.opencode/skills/` — OpenCode hand port (35 skills × 3 langs = 105 files) with `task()` / `question()` syntax, nested `<role>/<name>.md`, invoked as `role:command`.
 
 Cursor, Antigravity, Codex CLI, and Copilot CLI targets are **generated at install time** from these sources — no separate hand-maintained tree:
 
@@ -86,6 +86,8 @@ npx agentic-development-lifecycle --yes --lang en
 npx agentic-development-lifecycle --yes --lang vi
 npx agentic-development-lifecycle --yes --lang all
 ```
+
+**Invocation policy**: `/dev-autopilot`, `/install`, `/pm-kickoff` declare `metadata: { adlc-invocation: explicit }` (spec-conformant). The installer injects `disable-model-invocation: true` (Claude Code) or `agents/openai.yaml` → `policy.allow_implicit_invocation: false` (Codex/Copilot), so these never auto-trigger — users type the command. Never put host-specific keys directly in canonical `SKILL*.md` (lint L007 rejects them).
 
 Mutually-exclusive platform flags: pass only one of `--opencode`, `--cursor`, `--antigravity`, `--codex`, `--copilot`. Default (no flag) is Claude Code. Codex and Copilot CLI both default to `--lang vi` and require a single language (`vi`, `en`, or `ja`) — both read the same folder-per-skill `.claude/skills/` source and fan out per language the same way.
 
@@ -234,6 +236,8 @@ Each agent file defines an **input contract** and **output JSON shape**. When sp
 | `review-reader` | `/dev-review` | haiku | Parse diff → code/arch/security signals cho 3-lens review |
 | `autopilot-reviewer` | `/dev-autopilot` | sonnet | Read-only evaluator (Evaluator A) → JSON verdict cho autonomous loop |
 | `autopilot-adversary` | `/dev-autopilot` | sonnet | Read-only evaluator (Evaluator B, blind, adversarial) → JSON verdict; cùng `autopilot-reviewer` tạo cặp 2-evaluator + anti-sycophancy re-check |
+| `api-designer` | `/dev-analyze` (Bước 5.5) | haiku | Draft API contract cho phương án đã chọn |
+| `screen-designer` | `/dev-analyze` (Bước 5.5) | haiku | Draft screen spec cho phương án đã chọn |
 | `test-gen` | `/qa-testplan` | sonnet | Generate test cases from spec |
 | `doc-updater` | `/docs-update` | sonnet | Update baseline docs after verification |
 | `pr-resolver` | `/dev-pr` | sonnet | Analyze PR review comments → propose fixes per comment |
@@ -242,8 +246,10 @@ Each agent file defines an **input contract** and **output JSON shape**. When sp
 
 `.claude/settings.json` gates what Claude Code can do in this repo:
 
-- **Allow**: Read, Glob, Grep, `git log/diff/status`
-- **Deny**: `git push`, `git reset --hard`, `rm -rf`
+- **Allow**: Read, Glob, Grep, Write, Edit, `git log/diff/status`
+- **Deny**: `git reset --hard`, `rm -rf`
+
+`git push` is **not** denied — it falls through to the normal permission prompt.
 
 When adding new commands that need shell access, update `settings.json`.
 
@@ -356,6 +362,8 @@ setup.ps1 / setup.sh      # Shell-based installer alternatives (Claude Code only
 | Arch | `/arch-review` | Review design decision |
 | Arch | `/arch-adr` | Generate Architecture Decision Record |
 | QA | `/qa-testplan` | Spec → Test plan |
+| QA | `/qa-ut` | Unit Test plan (testcase-functional) + ghi kết quả; fail → feedback loop về /dev-debug |
+| QA | `/qa-it` | Integration/E2E Test plan, chỉ chạy sau khi /qa-ut passed |
 | QA | `/qa-bug` | Standardized bug report |
 | QA | `/qa-regression` | Regression test checklist trước release |
 | DevOps | `/ops-deploy` | Deployment checklist + CI quality gate |
@@ -406,7 +414,7 @@ Trước khi bắt đầu bất kỳ task nào, classify risk theo `docs/risk-cl
 
 ```
 Input type: [new-spec | spec-slice | change-request | maintenance | ...]
-Risk checklist: [R-01 ✅ / ❌ ... R-10 ✅ / ❌]
+Risk checklist: [R-01 ✅ / ❌ ... R-11 ✅ / ❌]
 Lane: tiny | normal | high-risk
 ```
 
@@ -423,6 +431,7 @@ Dừng ngay và hỏi senior trước khi thực hiện (xem đầy đủ tại 
 - Database migration ảnh hưởng data
 - Thay đổi shared infrastructure
 - Lưu trữ sensitive/PII data mới
+- Agent/LLM đủ cả 3 điều kiện Rule of Two (R-11: input không tin cậy + secret/PII + tác động ra ngoài) — phải loại bỏ 1 điều kiện, approval không đủ
 
 ### Harness Delta — cuối mỗi task
 
@@ -498,7 +507,7 @@ Tham khảo bài viết Thariq Shihipar — *"The Unreasonable Effectiveness of 
 | `/qa-regression` | HTML | `regression-checklist.html` — go/no-go decision |
 | `/pm-status` | HTML | `sprint-status.html` — kanban + velocity |
 | `/be-bridge` | MD + HTML | `deliverable.html` — 2 cột JP/VN, copy button |
-| Còn lại (27 skill) | MD | (xem nhóm B trong `docs/analysis/html-effectiveness-thariq.md` để mở rộng khi cần) |
+| Còn lại (30 skill) | MD | (xem nhóm B trong `docs/analysis/html-effectiveness-thariq.md` để mở rộng khi cần) |
 
 HTML artifact dùng template `templates/html-artifact.html` (interactive) hoặc `templates/html-bilingual.html` (JP-VN). File HTML one-shot KHÔNG commit — `.gitignore` loại trừ `docs/tasks/**/*.html`.
 

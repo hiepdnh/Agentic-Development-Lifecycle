@@ -5,6 +5,8 @@ description: >
   Copy skills, agents, templates, workflows vào thư mục .opencode/.
   Trigger khi: user nói "cài framework", "cài đặt SDLC", "setup skills",
   "/install", hoặc cần bootstrap framework cho project mới.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # /install

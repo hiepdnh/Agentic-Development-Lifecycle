@@ -34,15 +34,16 @@ Exit code là `1` nếu có ít nhất 1 **error**. Warning chỉ để báo, tr
 | L004 | error / warn | error: không có human gate nào. warn: thiếu marker chuẩn (`**Chờ confirm.**` / `**Wait for confirmation.**` / `**確認待ち。**`) | `pm-dashboard/SKILL.en.md` mất gate so với VN |
 | L005 | warn | Số gate marker lệch giữa VN/EN/JA quá 1 | |
 | L006 | warn | Cấu trúc heading lệch (bản ít nhất có ít hơn 70% số heading của bản nhiều nhất) | |
-| L007 | error / warn | Frontmatter: `name` = tên folder, kebab-case ≤ 64 ký tự, `description` có mặt và ≤ 1024 ký tự (Agent Skills spec). warn nếu không nhắc `/skill-name` | |
+| L007 | error / warn | Frontmatter: `name` = tên folder, kebab-case ≤ 64 ký tự, `description` có mặt và ≤ 1024 ký tự (Agent Skills spec). error nếu có key top-level ngoài spec (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`), vì key riêng của ADLC phải nằm dưới `metadata:`. warn nếu không nhắc `/skill-name` | |
 | L008 | error | Thiếu trigger prompt `tests/skill-triggering/prompts/<skill>[.en\|.ja].txt` | `dev-autopilot`, `qa-ut`, `qa-it` |
 | L009 | warn | Lệch ngôn ngữ: file JA mà tỷ lệ ký tự Nhật thấp, hoặc file EN chứa nhiều dấu tiếng Việt | |
 | L010 | warn | 2 skill dùng chung một trigger phrase trong `description` (cùng ngôn ngữ), dễ gây nhầm skill | |
-| L011 | warn | SKILL.md dài hơn 500 dòng (khuyến nghị của Agent Skills) | |
+| L011 | error | SKILL.md dài hơn 500 dòng (khuyến nghị của Agent Skills) | |
 | L020 | error | (`--install`) installer chạy lỗi hoặc không tạo thư mục skill | |
 | L021 | error | (`--install`) user nhận được skill stub | |
 | L022 | error | (`--install`) skill đã cài tham chiếu file không được cài vào project (assets, docs, template bị đổi tên theo `--lang`) | `assets/ask-first-gates.md`, `docs/agent-harness.md`, `templates/adr.en.md` (sau `--lang en` file bị đổi tên thành `adr.md`) |
 | L023 | warn | (`--install`) cài `--lang ja` nhưng file không phải tiếng Nhật | |
+| L024 | error | (`--install`) skill có `metadata.adlc-invocation: explicit` không nhận được switch của host. Claude Code cần `disable-model-invocation: true`; Codex/Copilot cần `agents/openai.yaml` với `allow_implicit_invocation: false` | |
 
 Thêm rule mới: thêm hàm kiểm trong `scripts/eval/lint.js`, gọi `add(ruleId, severity, file, line, msg)`, rồi ghi rule vào bảng trên.
 

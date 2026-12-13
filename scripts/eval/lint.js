@@ -53,7 +53,7 @@ const STUB_MARKERS = [
 const CHECKED_PREFIXES = ['templates/', 'agents/', 'assets/', 'scripts/', 'bin/', 'docs/workflows/', 'tests/'];
 const CHECKED_DOC_FILES = /^docs\/[a-z0-9-]+(\.(en|ja))?\.md$/; // e.g. docs/risk-classifier.ja.md
 const OUTPUT_DOC_FILES = new Set(['docs/improvement-backlog.md']); // created on demand in target projects
-const PATH_RE = /(?:^|[\s`'"(\[|])((?:templates|agents|assets|scripts|bin|docs|tests)\/[A-Za-z0-9_\-./]+\.(?:md|html|js|json|ya?ml|ps1|sh|txt|mdc))/g;
+const PATH_RE = /(?:^|[\s`'"(\[|])((?:templates|agents|assets|scripts|bin|docs|tests)\/[A-Za-z0-9_\-./]+\.(?:md|html|json|js|ya?ml|ps1|sh|txt|mdc))/g;
 const PLACEHOLDER = /[\[\]<>{}*]|XXX|TASK-|\.\.\//;
 
 const findings = [];
@@ -67,6 +67,10 @@ const lines = (t) => t.split('\n').length;
 const lineOf = (t, idx) => t.slice(0, idx).split('\n').length;
 const h2count = (t) => (stripCode(t).match(/^#{2,3} /gm) || []).length;
 const stripCode = (t) => t.replace(/```[\s\S]*?```/g, '');
+
+// Top-level frontmatter keys accepted by claude.ai upload / Skills API (others are a hard error there).
+const SPEC_KEYS = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
+const { isExplicitOnly } = require(path.join(ROOT, 'bin', 'invocation-policy'));
 
 function frontmatter(t) {
   const m = t.match(/^---\n([\s\S]*?)\n---/);
@@ -82,7 +86,8 @@ function frontmatter(t) {
     for (let i = di + 1; i < yl.length && (/^\s+\S/.test(yl[i]) || yl[i].trim() === ''); i++) parts.push(yl[i].trim());
     desc = parts.join(' ').replace(/^["']|["']$/g, '').replace(/\s+/g, ' ').trim() || undefined;
   }
-  return { name, description: desc, bodyStart: m[0].length };
+  const keys = yl.map((l) => (l.match(/^([A-Za-z][\w-]*):/) || [])[1]).filter(Boolean);
+  return { name, description: desc, keys, bodyStart: m[0].length };
 }
 
 // Ratio of Japanese script chars among letters — detects untranslated JA files.
@@ -151,7 +156,7 @@ function checkVariantSet(label, variants, opts) {
       if (vn > 40) add('L009', 'warn', file, 0, `EN file contains ${vn} Vietnamese diacritic chars — partially untranslated?`);
     }
     // L011 size budget (Agent Skills guidance: keep SKILL.md < 500 lines)
-    if (lines(text) > 500) add('L011', 'warn', file, 0, `${lines(text)} lines (> 500) — move detail into referenced files`);
+    if (lines(text) > 500) add('L011', 'error', file, 0, `${lines(text)} lines (> 500) — move detail into referenced files`);
   }
 
   // L005 / L006 cross-language parity
@@ -185,6 +190,7 @@ for (const s of skills) {
     if (!fm) { add('L007', 'error', v.file, 1, 'missing frontmatter'); continue; }
     if (fm.name !== s) add('L007', 'error', v.file, 2, `name '${fm.name}' != folder '${s}'`);
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) || s.length > 64) add('L007', 'error', v.file, 2, 'name must be kebab-case ≤64 chars (Agent Skills spec)');
+    for (const k of fm.keys) if (!SPEC_KEYS.has(k)) add('L007', 'error', v.file, 1, `top-level key '${k}' is not in the Agent Skills spec — put ADLC flags under metadata:`);
     if (!fm.description) add('L007', 'error', v.file, 3, 'missing description');
     else {
       if (fm.description.length > 1024) add('L007', 'error', v.file, 3, `description ${fm.description.length} chars > 1024 (Agent Skills spec)`);
@@ -285,7 +291,25 @@ if (flag('--install')) {
         }
       }
     }
-    if (!flag('--json')) console.log(`  ${tag.padEnd(26)} ${String(skillFiles.length).padStart(3)} skill files, stubs=${stubs}, dead-refs=${dead}, non-ja=${wrongLang}`);
+    // L024 explicit-only skills must get the host's no-auto-invoke switch.
+    const explicitSkills = fs.readdirSync(path.join(ROOT, '.claude', 'skills')).filter((n) => isExplicitOnly(read(path.join(ROOT, '.claude', 'skills', n, 'SKILL.md'))));
+    let policyMiss = 0;
+    for (const n of explicitSkills) {
+      if (m.platform === 'claude') {
+        for (const folder of m.lang === 'all' ? [n, n + '-en', n + '-ja'] : [n]) {
+          const f = path.join(dir, skillRoot, folder, 'SKILL.md');
+          if (!fs.existsSync(f) || !/^disable-model-invocation:\s*true\s*$/m.test(read(f))) { policyMiss++; add('L024', 'error', null, 0, `${tag}: ${folder} missing disable-model-invocation: true`); }
+        }
+      } else if (m.platform === 'codex' || m.platform === 'copilot') {
+        const y = path.join(dir, skillRoot, n, 'agents', 'openai.yaml');
+        if (!fs.existsSync(y) || !/allow_implicit_invocation:\s*false/.test(read(y))) { policyMiss++; add('L024', 'error', null, 0, `${tag}: ${n} missing agents/openai.yaml allow_implicit_invocation: false`); }
+      }
+    }
+    if (m.platform === 'codex' || m.platform === 'copilot') {
+      try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'validate-codex-skills.js'), path.join(dir, skillRoot)], { stdio: 'pipe' }); }
+      catch (e) { add('L020', 'error', null, 0, `${tag}: validate-codex-skills failed: ${(e.stdout || e.stderr || e.message).toString().slice(0, 300)}`); }
+    }
+    if (!flag('--json')) console.log(`  ${tag.padEnd(26)} ${String(skillFiles.length).padStart(3)} skill files, stubs=${stubs}, dead-refs=${dead}, non-ja=${wrongLang}, policy-miss=${policyMiss}`);
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) { /* temp cleanup best-effort */ }
   }
 }

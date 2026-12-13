@@ -5,6 +5,8 @@ description: >
   シェル不使用、Glob/Read/Write tools のみ。
   トリガー: 「フレームワークをインストール」「skill pack をインストール」「ADL フレームワークをセットアップ」
   「プロジェクトに commands をコピー」、または /install と入力時。
+metadata:
+  adlc-invocation: explicit
 ---
 
 # /install

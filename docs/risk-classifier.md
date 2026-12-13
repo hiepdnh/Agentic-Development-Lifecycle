@@ -19,7 +19,7 @@ Xác định loại input trước khi classify risk:
 
 ---
 
-## Risk Checklist (10 items)
+## Risk Checklist (11 items)
 
 Đánh dấu mỗi item áp dụng cho task:
 
@@ -35,6 +35,7 @@ Xác định loại input trước khi classify risk:
 | R-08 | Task thay đổi hành vi của nhiều màn hình / nhiều user role? | +normal |
 | R-09 | Task không có test coverage hiện tại cho area bị ảnh hưởng? | +normal |
 | R-10 | Task có cross-domain impact (ảnh hưởng module khác team sở hữu)? | +normal |
+| R-11 | **Agents Rule of Two** — agent/LLM trong task (kể cả `/dev-autopilot`) có đồng thời cả 3: (a) đọc input không tin cậy, (b) truy cập secret/PII/hệ thống nhạy cảm, (c) tạo tác động ra ngoài? | +high (Hard Trigger) |
 
 ---
 
@@ -61,7 +62,7 @@ Xác định loại input trước khi classify risk:
 **Ví dụ**: Thêm field mới vào form, thêm API endpoint mới, refactor một module.
 
 ### High-Risk Lane
-**Điều kiện**: Có bất kỳ item R-01 đến R-05 YES, HOẶC là một trong Hard Triggers bên dưới.
+**Điều kiện**: Có bất kỳ item R-01 đến R-05 hoặc R-11 YES, HOẶC là một trong Hard Triggers bên dưới.
 
 **Quy trình**:
 - **Dừng ngay** — không implement trước khi có confirm từ senior/tech lead
@@ -82,8 +83,27 @@ Các thay đổi sau **tự động là high-risk** — không cần chạy chec
 - Thay đổi cryptographic implementation
 - Thêm lưu trữ PII/health data mới
 - Xóa hoặc bypass validation/safety check hiện có
+- Agent/LLM workflow đủ cả 3 điều kiện Rule of Two (R-11)
 
 Khi gặp Hard Trigger → hiện `⚠️ Ask First Gate` theo format trong `assets/ask-first-gates.md`.
+
+---
+
+## R-11 — Agents Rule of Two
+
+Một agent (hoặc tính năng LLM trong sản phẩm) chỉ được có **tối đa 2 trong 3** thuộc tính sau trong cùng một phiên:
+
+| | Thuộc tính | Ví dụ |
+|---|---|---|
+| (a) | Xử lý **input không tin cậy** | Issue/PR/comment từ người ngoài team, tài liệu/file khách gửi, trang web, output của tool/MCP bên thứ ba |
+| (b) | Truy cập **secret, PII hoặc hệ thống nhạy cảm** | `.env`, token CI/cloud, DB production, dữ liệu khách hàng |
+| (c) | Tạo **tác động ra ngoài / thay đổi state** | Network egress, `git push`/mở PR, gọi API ngoài, gửi email/Slack, deploy |
+
+Đủ cả 3 → prompt injection trong (a) có thể dùng (b) và thoát ra qua (c) (OWASP ASI01 Agent Goal Hijack, ASI02 Tool Misuse). Khi R-11 = YES, **phải loại bỏ ít nhất 1 thuộc tính** trước khi chạy — approval của senior không thay thế việc này:
+
+- Bỏ (a): chỉ đưa input đã được human review/làm sạch vào context.
+- Bỏ (b): chạy với token read-only hoặc môi trường không có secret (deny `Read(./.env)`, `Read(./secrets/**)`).
+- Bỏ (c): chạy trong sandbox network allowlist và tắt push/PR/gửi tin — xem `templates/settings.sandbox.json`; hoặc yêu cầu human approve từng hành động ra ngoài.
 
 ---
 
