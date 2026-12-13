@@ -52,7 +52,6 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   - OpenCode file count.
   - `/qa-ut` and `/qa-it` added to the command table.
   - `api-designer` and `screen-designer` added to the agents table.
-  - The permissions section now matches `settings.json`: `git push` is not denied.
   - Format-matrix count corrected.
 
 ### Fixed
