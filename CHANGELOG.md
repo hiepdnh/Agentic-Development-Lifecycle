@@ -9,6 +9,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-13
+
 ### Added
 
 - **Ask First guard hook** (`bin/hooks/adlc-guard.js` → `.claude/hooks/`). A Claude Code `PreToolUse` hook returns `permissionDecision: "ask"` when a tool call edits a sensitive path (migrations, auth, `.env`, CI workflows, IaC, agent config) or runs a high-impact command (force push, DB migrate, destructive SQL, `terraform apply`, `kubectl apply`, publish, data upload via curl/wget). Ask First gates #1, #4, #6, #11 and #12 are now enforced, not just requested, including inside `/dev-autopilot` and subagents. Rules are in `.claude/adlc-guard.json` (team-owned, never overwritten). The installer merges the hook into an existing `.claude/settings.json`. `ADLC_GUARD=off` disables it; the hook fails open on its own errors.

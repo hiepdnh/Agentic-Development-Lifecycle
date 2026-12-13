@@ -17,3 +17,12 @@ research_sdlc_tools/
 
 # Git artifacts
 .git/
+
+# Local Claude Code state (worktrees, locks) — never ship
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+
+# Task docs of this repo (installer creates empty docs/ dirs itself)
+docs/tasks/*
+!docs/tasks/.gitkeep
