@@ -54,23 +54,25 @@ question({
 
 ### Step 2 — Localize
 
-Spawn a subagent to read related code (read-only):
+Spawn a subagent to read related code (read-only), reusing `agents/code-scout.md`:
 
 task(
   description: "Find code related to reported bug",
-  prompt: "Find the code that handles [described behavior]. Return file:line and the flow from entry point to the likely failure point. Do not modify anything.",
+  prompt: "Find code handling the behavior described below. Return JSON per agents/code-scout.md spec — relevant_files (file:line + reason for suspicion) and entry_points (entry point to the potential failure point). Read-only, do not modify anything.\n\nTASK SUMMARY: [bug description + steps to reproduce + error message from Step 1]\nTECH STACK: [language, framework, folder structure if known]",
   subagent_type: "explorer"
 )
+
+Subagent returns `relevant_files` (file:line + reason for suspicion) and `entry_points` — use these to present below.
 
 Present results:
 
 ```
-## Code areas that may be the source of the bug:
+## I identified the code areas that could be the source of the bug:
 
-1. [file:line] — [why it is suspect]
-2. [file:line] — [why it is suspect]
+1. [file:line] — [reason for suspicion]
+2. [file:line] — [reason for suspicion]
 
-Hypotheses:
+Hypothesis:
 - H1: [Hypothesis 1 about the cause]
 - H2: [Hypothesis 2]
 
@@ -99,10 +101,10 @@ Create a minimal reproduction — the smallest code that can trigger the bug.
 ```
 ## Minimal reproduction:
 
-[Minimal code snippet or steps]
+[Code snippet or minimal steps]
 
 Does the bug reproduce with this code?
-(If not → the problem lies in the interaction with another part, not here)
+(If not → the issue lies in interaction with another part, not this one)
 ```
 
 **Do not proceed without a minimal reproduction.**
@@ -121,7 +123,6 @@ question({
     ]
   }]
 })
-
 **Wait for confirmation.**
 
 **Ask First Gate**: If the fix involves any sensitive changes (`assets/ask-first-gates.md`) → requires senior review before applying.
@@ -129,6 +130,8 @@ question({
 ### Step 5 — Guard
 
 After applying the fix, use the `question` tool:
+
+**Mandatory**: Re-run the exact minimal reproduction case captured in Step 3, and confirm the original failure no longer occurs. The bug MUST NOT be considered closed until it has been re-verified with this minimal reproduction.
 
 question({
   questions: [{
@@ -140,7 +143,6 @@ question({
     ]
   }]
 })
-
 **Wait for confirmation.**
 
 ---
