@@ -31,6 +31,8 @@ Tell me:
 | 6 | Rollback plan if something goes wrong? | _(describe)_ |
 ```
 
+**Wait for confirmation.**
+
 ### CI Quality Gate (must pass before deploying)
 
 ```
@@ -140,3 +142,5 @@ Before starting the deployment:
 **Wait for confirmation.**
 
 **Do not deploy until all questions above have been answered.**
+
+**Wait for confirmation.**

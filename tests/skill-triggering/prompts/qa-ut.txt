@@ -1,0 +1,1 @@
+Spec màn hình đăng ký thành viên đã chốt. Tạo giúp tôi bộ unit test case (testcase-functional) cho từng hàm validate email, mật khẩu, số điện thoại để dev tự chạy và ghi kết quả UT.

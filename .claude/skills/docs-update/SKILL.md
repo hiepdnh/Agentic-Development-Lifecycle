@@ -73,6 +73,8 @@ Tôi phân tích code changes và thấy cần update docs:
 | C | Khác: ___ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Đề xuất nội dung update cụ thể
 
 Với mỗi file cần update, hiển thị diff rõ ràng:

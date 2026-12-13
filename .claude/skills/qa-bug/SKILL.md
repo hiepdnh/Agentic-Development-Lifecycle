@@ -32,6 +32,8 @@ Cho tôi biết:
 | 7 | Tần suất lỗi | A: 100% mỗi lần reproduce / B: Intermittent (~___%) / C: Khác: ___ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Phân loại severity
 
 Đánh giá dựa trên impact:

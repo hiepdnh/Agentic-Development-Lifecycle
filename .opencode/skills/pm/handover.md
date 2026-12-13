@@ -60,6 +60,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Thu thập thông tin dự án
 
 Đọc song song các nguồn có sẵn:
@@ -133,6 +135,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ### Bước 5 — Kết luận
 

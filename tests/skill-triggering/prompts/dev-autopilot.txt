@@ -1,0 +1,1 @@
+Task TASK-042 thêm filter theo ngày cho trang danh sách đơn hàng đã có requirements rõ ràng. Tôi cho phép bạn tự chạy trọn task ở chế độ autopilot: tự implement, chạy test, tự review rồi báo lại khi xong, chỉ dừng khi gặp thay đổi rủi ro cao.

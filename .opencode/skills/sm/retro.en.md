@@ -35,6 +35,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Summarize feedback
 
 Receive input from the team (paste anonymous feedback or notes from the session).
@@ -118,3 +120,5 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**

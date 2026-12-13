@@ -48,6 +48,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 **Ask First Gate**: Nếu lỗi xảy ra trên production với user thật → báo ngay cho team trước khi debug. Xem thêm `assets/ask-first-gates.md`.
 
 ### Bước 2 — Localize
@@ -89,6 +91,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ### Bước 3 — Reduce
 

@@ -91,3 +91,5 @@ Sau khi review:
 | 2 | Đề xuất [X] — có feasible trong timeline hiện tại không? | A: Có, sẽ làm / B: Không feasible / C: Cần cân nhắc thêm / D: Khác: ___ |
 | 3 | Tạo ADR cho quyết định này? (/arch-adr) | A: Có / B: Không cần / C: Khác: ___ |
 ```
+
+**Chờ confirm.**

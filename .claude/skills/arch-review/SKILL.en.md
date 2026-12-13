@@ -91,3 +91,5 @@ After review:
 | 2 | Suggestion [X] — is it feasible within the current timeline? | A: Yes, will do / B: Not feasible / C: Needs more consideration / D: Other: ___ |
 | 3 | Should we create an ADR for this decision? (/arch-adr) | A: Yes / B: Not needed / C: Other: ___ |
 ```
+
+**Wait for confirmation.**

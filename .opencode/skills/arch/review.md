@@ -45,6 +45,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 3 — Phân tích và Review
 
 Đánh giá theo các lens:
@@ -100,3 +102,5 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**

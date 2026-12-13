@@ -34,6 +34,8 @@ Trước tiên:
 | 4 | Error message / stack trace | _(paste vào đây nếu có)_ |
 ```
 
+**Chờ confirm.**
+
 **Ask First Gate**: Nếu lỗi xảy ra trên production với user thật → báo ngay cho team trước khi debug. Xem thêm `assets/ask-first-gates.md`.
 
 ### Bước 2 — Localize
@@ -66,6 +68,8 @@ Tôi sẽ kiểm tra H1 trước vì [lý do].
 Bạn có thêm hypothesis nào dựa trên context bạn biết không?
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Reduce
 
 Tạo minimal reproduction — code nhỏ nhất có thể trigger lỗi.
@@ -78,6 +82,8 @@ Tạo minimal reproduction — code nhỏ nhất có thể trigger lỗi.
 Lỗi có reproduce với code này không?
 (Nếu không → vấn đề nằm ở interaction với phần khác, không phải đây)
 ```
+
+**Chờ confirm.**
 
 **Không tiếp tục nếu chưa có minimal reproduction.**
 

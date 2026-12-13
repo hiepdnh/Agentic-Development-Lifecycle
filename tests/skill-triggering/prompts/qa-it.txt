@@ -1,0 +1,1 @@
+Unit test của luồng đặt hàng đã pass hết. Giờ cần test tích hợp end-to-end: từ giỏ hàng → thanh toán → gửi email xác nhận, gọi qua API thật và payment sandbox. Lập giúp tôi integration test plan để QA chạy và ghi kết quả.

@@ -61,6 +61,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 5 — Gate: Kết quả thực thi IT
 
 **⚠️ HUMAN ONLY — AI không thực thi E2E test.**
@@ -76,6 +78,8 @@ question({
     ]
   }]
 })
+
+**Chờ human báo kết quả.**
 
 **Nếu PASS** → Tạo `docs/tasks/[TASK-ID]/it-results.md` (verdict: PASS, ut_prerequisite: PASS) → chỉ dẫn `/dev:pr`.
 

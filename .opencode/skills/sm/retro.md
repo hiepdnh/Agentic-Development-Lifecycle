@@ -35,6 +35,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Tổng hợp feedback
 
 Nhận input từ team (paste anonymous feedback hay notes từ session).
@@ -118,3 +120,5 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**

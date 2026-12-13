@@ -49,6 +49,8 @@ Tôi suggest bắt đầu với Hướng A vì [lý do].
 Ai sẽ check Hướng nào?
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo RCA Template
 
 Sau khi incident được resolve, tạo `docs/reports/INC-[XXX]-RCA.md` dùng template `templates/incident-report.md`.

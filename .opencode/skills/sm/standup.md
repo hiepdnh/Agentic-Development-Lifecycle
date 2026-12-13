@@ -27,6 +27,8 @@ Tôi sẽ format lại cho chuẩn.
 Cần biết thêm: Sprint [N] kết thúc khi nào?
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Tổng hợp và format
 
 ```markdown
@@ -77,3 +79,5 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**

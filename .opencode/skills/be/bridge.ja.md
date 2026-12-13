@@ -214,6 +214,8 @@ HTML はコミットしない（`.gitignore` に `docs/tasks/**/*.html` 設定�
 確定で確認?
 ```
 
+**確認待ち。**
+
 ---
 
 ## 標準 JP ↔ VN ↔ EN 用語集

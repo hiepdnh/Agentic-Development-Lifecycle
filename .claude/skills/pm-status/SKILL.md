@@ -35,6 +35,8 @@ Trước khi tổng hợp, cho tôi biết:
 | 3 | Có metric cụ thể nào cần highlight không? | A: Velocity / B: Burn rate / C: Blockers / D: Không cần / E: Khác: ___ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo Status Report
 
 **Format quyết định ở Gate 2 câu 2**:

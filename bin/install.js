@@ -8,6 +8,7 @@ const cursorTransformer = require('./transformers/cursor');
 const antigravityTransformer = require('./transformers/antigravity');
 const codexTransformer = require('./transformers/codex');
 const copilotTransformer = require('./transformers/copilot');
+const { resolveInstalledRefs } = require('./resolve-refs');
 
 const BANNER_CC = [
   ' ██╗   ██╗████████╗██╗    █████╗ ██████╗ ██╗      ██████╗ ',
@@ -514,7 +515,11 @@ async function main() {
     // 4b. docs root framework files (always overwrite on --update — static reference docs, not
     // meant to be hand-edited, same category as skill files) — lang-aware
     s.start('Copying framework doc files...');
-    const docRootFiles = ['risk-classifier.md', 'risk-classifier.ja.md'];
+    const docRootFiles = [
+      'risk-classifier.md', 'risk-classifier.ja.md',
+      // operating contract for /dev-autopilot — referenced by the skill, so it must ship
+      'agent-harness.md', 'agent-harness.en.md', 'agent-harness.ja.md',
+    ];
     const docRootSiblings = new Set(docRootFiles);
     let docRootCopied = 0, docRootUpdated = 0, docRootFiltered = 0;
     for (const file of docRootFiles) {
@@ -554,6 +559,24 @@ async function main() {
       fs.copyFileSync(vmSrc, vmDst);
       log.info(`${pc.green('◆')} docs/validation-matrix.md ${pc.dim('— created')}`);
     }
+  }
+
+  // 4f. assets/*.md (Ask First gates) — referenced by most skills; lang-aware, .md only (skip images)
+  s.start('Copying assets...');
+  const assetsResult = copyDir(path.join(src, 'assets'), path.join(dst, 'assets'), true, (rel) => rel.endsWith('.md'));
+  s.stop(resultMsg('assets/', assetsResult));
+
+  // 4g. Resolve references inside installed skills/agents/docs: rewrite paths renamed by --lang
+  // (e.g. templates/adr.en.md → templates/adr.md) and vendor referenced framework files that the
+  // lang/lite filters skipped (e.g. JP deliverable templates needed by /be-* skills on --lang vi).
+  s.start('Resolving file references...');
+  // Only framework-owned locations — never the user's own docs/tasks, docs/screens, ...
+  const refRoots = [COMMANDS_DIR, 'agents', 'assets', 'docs/workflows', 'docs/risk-classifier.md', 'docs/agent-harness.md']
+    .filter((r) => fs.existsSync(path.join(dst, r)));
+  const refStats = resolveInstalledRefs({ src, dst, roots: refRoots, lang: LANG });
+  s.stop(`${pc.green('◆')} references ${pc.dim(`— ${refStats.rewritten} rewritten, ${refStats.vendored} files added`)}`);
+  if (refStats.unresolved.length) {
+    log.warn(`${refStats.unresolved.length} reference(s) could not be resolved (first: ${refStats.unresolved[0]})`);
   }
 
   // 5. empty doc dirs

@@ -61,6 +61,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo Status Report
 
 **Format quyết định ở Gate 2**:
@@ -152,3 +154,5 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**

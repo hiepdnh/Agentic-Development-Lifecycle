@@ -11,7 +11,10 @@
     "dashboard": "node bin/dashboard.js",
     "dashboard:watch": "node bin/dashboard.js --watch",
     "validate": "node scripts/validate-skills.js",
-    "test": "node scripts/validate-skills.js"
+    "eval:lint": "node scripts/eval/lint.js",
+    "eval:lint:install": "node scripts/eval/lint.js --install",
+    "eval:trigger": "node scripts/eval/trigger-eval.js",
+    "test": "node scripts/validate-skills.js && node scripts/eval/lint.js --install"
   },
   "dependencies": {
     "@clack/prompts": "^0.9.0",

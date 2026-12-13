@@ -57,6 +57,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 5 — (Optional) Spawn test-gen
 
 If user selects "Generate code":
@@ -82,6 +84,8 @@ question({
     ]
   }]
 })
+
+**Wait for human to report results.**
 
 **If PASS** → Create `docs/tasks/[TASK-ID]/ut-results.md` (verdict: PASS) → point to `/qa:it`.
 

@@ -29,6 +29,8 @@ To write a complete ADR, tell me:
 | 4 | Who made the decision? | _(type here)_ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Create ADR
 
 Create file `docs/decisions/ADR-[NNN]-[slug].md` using template `templates/adr.en.md`.

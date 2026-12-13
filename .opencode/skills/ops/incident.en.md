@@ -50,6 +50,8 @@ I suggest starting with Direction A because [reason].
 Who will check which direction?
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Create RCA Template
 
 After the incident is resolved, create `docs/reports/INC-[XXX]-RCA.md` using template `templates/incident-report.en.md`.
@@ -77,3 +79,5 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**

@@ -63,6 +63,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 3 — Soạn Specification Document
 
 Sau khi nhận câu trả lời, tạo `docs/tasks/[TASK-ID]/requirements.md` dùng template `templates/task-doc-requirements.md`.
@@ -107,6 +109,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 Nếu ok, tôi sẽ lưu file và bạn có thể dùng `/ba:user-story` để tạo User Stories từ spec này.
 

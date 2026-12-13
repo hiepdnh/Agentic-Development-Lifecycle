@@ -48,6 +48,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 **Ask First Gate**: If the bug occurs on production with real users → notify the team immediately before debugging. See `assets/ask-first-gates.md`.
 
 ### Step 2 — Localize
@@ -89,6 +91,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ### Step 3 — Reduce
 

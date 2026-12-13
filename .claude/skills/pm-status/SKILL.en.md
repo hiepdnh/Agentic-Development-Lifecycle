@@ -37,6 +37,8 @@ Before compiling, let me know:
 | 3 | Any specific metrics to highlight? | A: Velocity / B: Burn rate / C: Blockers / D: Not needed / E: Other: ___ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Generate Status Report
 
 **Format determined by Gate 2 question 2**:

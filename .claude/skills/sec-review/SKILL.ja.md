@@ -6,18 +6,148 @@ description: >
 ---
 
 # Skill: /sec-review
-**ロール**: Tech Lead / Security
-**目的**: マージ前の構造化セキュリティレビュー — 3 段階分類（Always check / Ask First / Never） + OWASP Top 10 チェックリスト。
+**ロール**: Developer / Tech Lead / Security
+**目的**: マージ前の構造化セキュリティレビュー。明確な 3 段階: Always / Ask First / Never。
 
 ---
 
-## 概要
+## 3 段階の判断基準
 
-このスキルは日本語ネイティブで利用可能です。フルワークフロー、ゲート定義、サブエージェント仕様の詳細は以下を参照:
-- 英語版: `review.en.md`
-- ベトナム語版（正本）: `review.md`
+### ✅ ALWAYS DO（常に実施 — 確認不要）
+- パスワードは bcrypt/argon2 でハッシュ化（MD5/SHA1 は使わない）
+- すべてのユーザー入力を検証・サニタイズ
+- パラメータ化クエリを使用（SQL の文字列連結は禁止）
+- すべての外部呼び出しで HTTPS を使用
+- 機微データ（パスワード、トークン、個人情報（PII））をログに出力しない
+- 依存関係のバージョンを最新に保つ（CVE を確認）
 
-**サブエージェント生成**: `Agent({ description, prompt, model })`。ゲートツール: `AskUserQuestion`。
+### ⚠️ ASK FIRST（停止し、続行前に人間に確認）
+
+> 完全なリスト + 根拠: `assets/ask-first-gates.ja.md`
+
+- 認証 / 認可ロジックの変更
+- 権限 / ロールチェックの追加・変更
+- 公開 API の破壊的変更
+- データ損失の可能性があるデータベースマイグレーション
+- アクセス制御に影響するデータベーススキーマ変更
+- 共有インフラまたは設定の変更
+- 新しい機微データ（PII、決済情報、健康データ）の保存
+- CORS 設定の変更
+- 暗号実装の変更
+- 新しい外部 API 連携の追加
+
+### ❌ NEVER DO（絶対に行わない）
+- 独自の暗号化を実装する（標準ライブラリを使用すること）
+- 認証情報をコードにハードコードする
+- SSL 検証を無効化する
+- 機微なヘッダーを含むリクエスト/レスポンス全体をログに出力する
+- ユーザー入力を eval() に渡す
+- スタックトレースをユーザーに表示する
+
+---
+
+## 実行ガイド
+
+### Step 1 — 変更のスキャン
+
+コード差分を読むサブエージェントを生成する:
+
+> "Read git diff and look for: authentication logic, authorization checks, data storage, external API calls, input validation, cryptography usage. Return file:line for each finding."
+
+（意味: git diff を読み、認証ロジック、認可チェック、データ保存、外部 API 呼び出し、入力検証、暗号の使用箇所を探し、各指摘について file:line を返す。）
+
+### Step 2 — 分類とゲート
+
+各指摘を 3 段階のいずれかに分類する:
+
+```
+## セキュリティレビュー: [PR/機能名]
+
+### ⚠️ Ask First — シニアレビューが必要
+
+| 指摘 | ファイル | 問題 / 質問 |
+|---------|------|------------------|
+| [認証の変更] | [file:line] | [要確認: 新しいロジックはケース X をカバーしているか？] |
+
+**ここで停止 — 続行前に上記についてシニアの確認が必要。**
+
+### 🔴 即時修正が必要な問題
+
+| 重大度 | ファイル | 問題 | 修正 |
+|----------|------|-------|-----|
+| Critical | [file:line] | [SQL インジェクションのリスク] | [パラメータ化クエリ] |
+| High | [file:line] | [...] | [...] |
+
+### 🟡 推奨される改善
+
+| ファイル | 提案 |
+|------|-----------|
+| [file:line] | [...] |
+
+### ✅ セキュリティチェック OK
+
+- [ ] 入力検証: OK
+- [ ] SQL インジェクション: OK
+- [ ] 認証ロジック: [レビュー待ち / OK]
+- [ ] 機微データのログ出力: OK
+- [ ] 依存関係: OK / [X 件の CVE の更新が必要]
+```
+
+**Ask First 項目がある場合: シニア確認待ち。**
+
+### Step 3 — 最終ゲート
+
+```
+セキュリティレビューが完了しました。
+
+[「Ask First」項目がある場合]:
+マージ前にシニアの確認が必要です:
+
+| # | 質問 | 選択肢 |
+|---|---------|---------|
+| 1 | [認証変更に関する具体的な質問] | _(ここに入力)_ |
+| 2 | [データ保存に関する質問] | _(ここに入力)_ |
+
+[Critical/High の問題がある場合]:
+マージ前に [N] 件の問題を修正する必要があります。
+
+[問題がない場合]:
+セキュリティ上の懸念はありません。セキュリティの観点からマージ可能です。
+```
+
+**確認待ち。**
+
+---
+
+## OWASP Top 10 チェックリスト（実践用）
+
+| # | リスク | 確認方法 | 危険なパターン |
+|---|------|-------------|-------------------|
+| A01 | Broken Access Control（アクセス制御の不備） | ルートハンドラを確認 — `req.user` / ロールをチェックしているか？ | `requireAuth` のない `app.get('/admin'` |
+| A02 | Cryptographic Failures（暗号化の失敗） | `MD5\|SHA1\|createCipher` を grep — パスワード/トークンに使っていないか | パスワードに `crypto.createHash('md5')` |
+| A03 | Injection（インジェクション） | クエリへの文字列連結を grep | `` `SELECT * FROM users WHERE id=${req.params.id}` `` |
+| A04 | Insecure Design（安全でない設計） | 業務ロジックをレビュー — レート制限、トークン有効期限、使い捨て | 有効期限なし、使用後に無効化されないトークン |
+| A05 | Security Misconfiguration（セキュリティ設定ミス） | CORS origin、内部情報を露出するエラーメッセージを確認 | 本番での `cors({ origin: '*' })` |
+| A06 | Vulnerable Components（脆弱なコンポーネント） | `npm audit` または `yarn audit` | High/Critical の CVE |
+| A07 | Auth Failures（認証の失敗） | セッション固定、ブルートフォース、JWT `alg: none` | アルゴリズムチェックのない `jwt.verify` |
+| A08 | Software Integrity（ソフトウェアの完全性） | 依存関係の取得元、ロックファイルのコミットを確認 | `package-lock.json` が未コミット |
+| A09 | Logging Failures（ログの不備） | ログ出力を grep — パスワード/トークンを出力していないか？ | 認証エンドポイントでの `console.log(req.body)` |
+| A10 | SSRF | ユーザー制御の URL を使う fetch/axios を grep | `fetch(req.body.url)` |
+
+**クイック grep コマンド**:
+```bash
+# SQL injection candidates
+grep -rn "query\|execute\|raw" src/ | grep "\${" 
+
+# Sensitive logging
+grep -rn "console.log\|logger" src/auth/ | grep -i "password\|token\|secret"
+
+# JWT issues  
+grep -rn "jwt.verify\|jwt.decode" src/
+
+# Missing auth on routes
+grep -rn "router\.\(get\|post\|put\|delete\)" src/routes/ | grep -v "auth\|protect\|verify"
+```
 
 ---
 
@@ -28,16 +158,4 @@ description: >
 - **成果物フォーマット**: JP 顧客送付物は `templates/html-bilingual.html` または日本標準テンプレート使用
 - **リスク分類**: タスク開始前に `docs/risk-classifier.ja.md` に従い分類（tiny/normal/high-risk）
 - **Ask First Gates**: 機微変更（認証、データ損失、決済など）は `assets/ask-first-gates.ja.md` を参照 → 続行前にシニア確認
-
----
-
-## 出力
-
-セキュリティレポート（findings + 修正提案）
-
----
-
-## ヒューマンゲート
-
-全ゲートはユーザー判断を待つ — 自動進行しない。プロンプト出力後、確認応答までブロック。
-ゲート内容の詳細は VN/EN 版を参照。
+- **個人情報**: JP 顧客案件では個人情報保護法（APPI）に関わるデータの扱いに特に注意し、新しい PII 保存は必ず Ask First とする

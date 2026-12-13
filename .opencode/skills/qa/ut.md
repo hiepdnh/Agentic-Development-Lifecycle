@@ -57,6 +57,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 5 — (Optional) Spawn test-gen
 
 Nếu user chọn "Generate code":
@@ -82,6 +84,8 @@ question({
     ]
   }]
 })
+
+**Chờ human báo kết quả.**
 
 **Nếu PASS** → Tạo `docs/tasks/[TASK-ID]/ut-results.md` (verdict: PASS) → chỉ dẫn `/qa:it`.
 

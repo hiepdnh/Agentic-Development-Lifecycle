@@ -43,6 +43,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Đọc glossary hiện tại
 
 Đọc `templates/jp-vn-en-glossary.md` toàn bộ.
@@ -79,6 +81,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 Sau confirm: edit `templates/jp-vn-en-glossary.md` — thêm vào đúng section theo alphabet (JP reading order).
 
 #### 3b. Resolve conflict dịch thuật
@@ -107,6 +111,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 Sau confirm: cập nhật glossary + search-replace trong `docs/` để nhất quán.
 

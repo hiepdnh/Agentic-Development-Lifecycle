@@ -61,6 +61,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 5 — Gate: IT Execution Results
 
 **⚠️ HUMAN ONLY — AI does not execute E2E tests.**
@@ -76,6 +78,8 @@ question({
     ]
   }]
 })
+
+**Wait for human to report results.**
 
 **If PASS** → Create `docs/tasks/[TASK-ID]/it-results.md` (verdict: PASS, ut_prerequisite: PASS) → point to `/dev:pr`.
 

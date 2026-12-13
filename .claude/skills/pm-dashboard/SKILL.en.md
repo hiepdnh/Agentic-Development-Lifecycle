@@ -14,6 +14,15 @@ description: >
 
 ## Execution Guide
 
+### Step 0 — Confirm scope
+
+Before generating, present:
+- Will scan: `docs/tasks/*/` (all existing task folders)
+- Will write: `docs/dashboard.html` (or a custom `--out` path)
+- Will overwrite the existing dashboard.html if it already exists
+
+**Wait for confirmation.** Proceed with generation?
+
 ### Step 1 — Run the generator
 
 ```bash

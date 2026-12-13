@@ -43,6 +43,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Create Regression Checklist (HTML is the primary format)
 
 Regression checklist is a **one-shot decision artifact** (run → tick → go/no-go) — primary format is HTML, no Markdown commit needed. Generate `docs/tasks/regression-[sprint-or-version].html` from template `templates/html-artifact.html`:
@@ -130,6 +132,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ---
 

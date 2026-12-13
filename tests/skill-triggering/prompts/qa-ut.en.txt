@@ -1,0 +1,1 @@
+The member registration screen spec is final. Please create a unit test plan (functional test cases) for each validation function — email, password, phone number — so the developer can execute them and record the UT results.

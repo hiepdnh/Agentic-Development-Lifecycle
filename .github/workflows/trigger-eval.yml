@@ -1,0 +1,44 @@
+name: Trigger Eval (live model)
+
+# Tier 2 eval — calls the real model, so it costs tokens. Manual only.
+# Requires repository secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      k:
+        description: 'Runs per case (pass^k)'
+        default: '3'
+      filter:
+        description: 'Skill/case glob, e.g. qa-* (default all)'
+        default: '*'
+      min_pass:
+        description: 'Fail if pass^k below this (0-1)'
+        default: '0.85'
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Run trigger eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: >
+          node scripts/eval/trigger-eval.js
+          --k "${{ inputs.k }}"
+          --filter "${{ inputs.filter }}"
+          --min-pass "${{ inputs.min_pass }}"
+          --concurrency 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trigger-eval-report
+          path: tests/.results/trigger-eval-*/

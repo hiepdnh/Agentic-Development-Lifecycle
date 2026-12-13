@@ -76,6 +76,8 @@ Test plan đã soạn xong với [N] test cases.
 | 4 | Muốn tôi generate code test tự động từ test plan không? | A: Có / B: Không — sẽ viết tay / C: Khác: ___ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 5 — (Optional) Spawn subagent: test-gen
 
 Nếu user chọn "Có" ở câu 4, spawn test-gen để generate test code từ test plan đã approve:

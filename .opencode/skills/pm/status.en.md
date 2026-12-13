@@ -61,6 +61,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Generate Status Report
 
 **Format determined in Gate 2**:
@@ -152,3 +154,5 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**

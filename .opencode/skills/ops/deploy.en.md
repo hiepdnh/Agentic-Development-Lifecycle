@@ -42,6 +42,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### CI Quality Gate (must pass before deploying)
 
 ```
@@ -163,3 +165,5 @@ question({
 })
 
 **Do not deploy until all questions above are answered.**
+
+**Wait for confirmation.**

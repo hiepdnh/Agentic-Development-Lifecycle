@@ -27,6 +27,8 @@ I will format it properly.
 I need to know: When does Sprint [N] end?
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Summarize and format
 
 ```markdown

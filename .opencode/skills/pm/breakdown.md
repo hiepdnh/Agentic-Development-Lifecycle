@@ -54,6 +54,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Đề xuất task breakdown (2-3 phương án)
 
 ```
@@ -115,6 +117,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ---
 

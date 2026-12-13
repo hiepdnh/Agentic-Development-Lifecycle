@@ -31,6 +31,8 @@ Cho tôi biết:
 | 6 | Rollback plan nếu xảy ra sự cố? | _(mô tả)_ |
 ```
 
+**Chờ confirm.**
+
 ### CI Quality Gate (phải pass trước khi deploy)
 
 ```
@@ -140,3 +142,5 @@ Trước khi bắt đầu deploy:
 **Chờ confirm.**
 
 **Không deploy cho đến khi tất cả câu hỏi trên được trả lời.**
+
+**Chờ confirm.**

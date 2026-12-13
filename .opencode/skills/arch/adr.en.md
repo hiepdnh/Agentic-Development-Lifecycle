@@ -32,6 +32,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Create ADR
 
 Create file `docs/decisions/ADR-[NNN]-[slug].md` using template `templates/adr.en.md`.
@@ -62,6 +64,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 After confirmation, I will update the status to "Accepted".
 

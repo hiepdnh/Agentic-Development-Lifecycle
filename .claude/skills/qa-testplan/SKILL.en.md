@@ -76,6 +76,8 @@ Test plan has been written with [N] test cases.
 | 4 | Should I auto-generate test code from the test plan? | A: Yes / B: No — will write manually / C: Other: ___ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 5 — (Optional) Spawn subagent: test-gen
 
 If user selects "Yes" on question 4, spawn test-gen to generate test code from the approved test plan:

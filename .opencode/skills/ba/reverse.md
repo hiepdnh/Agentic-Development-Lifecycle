@@ -48,6 +48,8 @@ question({
   ]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Spawn subagent để scan (tránh nhồi context chính)
 
 Dùng **explorer subagent** (read-only, fast) để khảo sát song song:
@@ -102,6 +104,8 @@ question({
     }
   ]
 })
+
+**Chờ confirm.**
 
 ### Bước 4 — Sinh baseline docs
 
@@ -186,6 +190,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 **Bước tiếp theo**:
 - Nếu **Take-over**: dùng `/be:bridge` review docs + format JP trước khi gửi khách

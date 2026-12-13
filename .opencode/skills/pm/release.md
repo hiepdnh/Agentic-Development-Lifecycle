@@ -48,6 +48,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Thu thập dữ liệu
 
 Spawn subagent để đọc:
@@ -144,6 +146,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ```
 Bước tiếp theo nếu gửi JP:

@@ -32,6 +32,8 @@ Tell me:
 | 7 | Frequency of the bug | A: 100% on every reproduction / B: Intermittent (~___%) / C: Other: ___ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Classify severity
 
 Evaluate based on impact:

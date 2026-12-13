@@ -60,6 +60,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Collect project information
 
 Read from available sources in parallel:
@@ -133,6 +135,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ### Step 5 — Conclusion
 

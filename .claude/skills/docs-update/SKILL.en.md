@@ -73,6 +73,8 @@ I analyzed the code changes and identified docs that need updating:
 | C | Other: ___ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Propose specific update content
 
 For each file that needs updating, show a clear diff:

@@ -64,6 +64,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Impact Analysis
 
 Read:
@@ -131,6 +133,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 4 — Create Change Request Documents
 
 #### 4a. `docs/tasks/[TASK-ID]/cr/CR-[NUMBER]-vn.md` (Vietnamese — internal)
@@ -185,6 +189,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ---
 

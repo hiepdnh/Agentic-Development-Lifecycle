@@ -34,6 +34,8 @@ First:
 | 4 | Error message / stack trace | _(paste here if available)_ |
 ```
 
+**Wait for confirmation.**
+
 **Ask First Gate**: If the bug occurs on production with real users → notify the team immediately before debugging. See `assets/ask-first-gates.md` for details.
 
 ### Step 2 — Localize
@@ -66,6 +68,8 @@ I will check H1 first because [reason].
 Do you have any additional hypotheses based on your context?
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Reduce
 
 Create a minimal reproduction — the smallest code that can trigger the bug.
@@ -78,6 +82,8 @@ Create a minimal reproduction — the smallest code that can trigger the bug.
 Does the bug reproduce with this code?
 (If not → the issue lies in the interaction with another part, not here)
 ```
+
+**Wait for confirmation.**
 
 **Do not continue without a minimal reproduction.**
 

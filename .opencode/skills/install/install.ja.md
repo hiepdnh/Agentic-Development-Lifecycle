@@ -50,6 +50,7 @@ question({
     ]
   }]
 })
+**確認待ち。**
 
 ### ステップ 0b — パス特定
 
@@ -65,6 +66,8 @@ Glob/Read で検出:
 Source : [SOURCE_PATH]
 Target : [TARGET_PATH]
 ```
+
+**確認待ち。**
 
 ### ステップ 1 — `.opencode/skills/` コピー
 
