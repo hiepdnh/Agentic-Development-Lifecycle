@@ -9,7 +9,7 @@ Minimal skill set for individual developers and small teams. Covers the full dev
 | Command | Purpose |
 |---------|---------|
 | `/dev-analyze` | Analyze task → 2-3 implementation options with trade-offs |
-| `/dev-implement` | Implement code file-by-file with gates (TDD lane opt-in) |
+| `/dev-implement` | Confirm the plan once (Standard/TDD), then implement continuously and run lint/test from Project Commands |
 | `/dev-review` | Review code: quality + architecture + performance + security (4 lenses) |
 | `/dev-pr` | Generate PR description from diff + verification results |
 | `/dev-debug` | Systematic debug: reproduce → localize → fix → guard |
@@ -35,7 +35,7 @@ After merge: `/docs-update`
 
 1. **Human Gate**: Always present results → ask → wait for confirm. Never auto-proceed.
 2. **Multiple Options**: Always offer 2-3 options with trade-offs. Never only one solution.
-3. **File-by-file**: `/dev-implement` confirms each file before moving to the next.
+3. **One plan gate**: `/dev-implement` confirms the plan once, then codes without per-file stops — it stops only when blocked, going off-plan, or hitting an Ask First change. It runs lint/test itself and pastes the real output into `verification.md`.
 4. **Review first**: `/dev-review` must pass before `/dev-pr`.
 
 ---
@@ -44,7 +44,7 @@ After merge: `/docs-update`
 
 Per-task files live in `docs/tasks/[TASK-ID]/`:
 - `analysis.md` — chosen approach + rejected options
-- `verification.md` — self-test results + AC coverage sign-off
+- `verification.md` — real lint/test output + AC coverage sign-off
 
 ---
 
@@ -75,8 +75,22 @@ Stop and ask senior/team before proceeding:
 - Database migrations affecting existing data
 - New storage of sensitive/PII data
 
+The installer also registers a `PreToolUse` hook (`.claude/hooks/adlc-guard.js`) that makes Claude Code ask before edits to migrations, auth, `.env`, CI, IaC or agent config, and before force push, DB migrate, destructive SQL, `terraform`/`kubectl apply`, publish or upload commands. Rules live in `.claude/adlc-guard.json` (team-owned). Disable for one session with `ADLC_GUARD=off`; validate with `node .claude/hooks/adlc-guard.js --check`.
+
 ---
 
+## Project Commands
+
+The project's standard commands — **`/dev-implement`, `/dev-review` and `/dev-debug` run exactly these**, never guess. Fill them in at setup; if left blank, the skill asks.
+
+| Purpose | Command |
+|---|---|
+| Test | `[e.g. npm test]` |
+| Lint | `[e.g. npm run lint]` |
+| Build | `[e.g. npm run build]` |
+| Run locally | `[e.g. npm run dev]` |
+
+---
 ## Upgrade to full framework
 
 Want PM/BA/QA/Ops skills, JP-VN bridge, templates, workflows?

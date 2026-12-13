@@ -29,6 +29,7 @@ description: >
 
 ```
 Agent(
+  subagent_type: "diff-reader",
   description: "Map merged code changes to baseline docs that need updating",
   prompt: "Read git diff and spec, return docs impact per agents/diff-reader.md spec.\n\nGIT DIFF:\n[git diff base-branch..HEAD]\n\nSPEC PATH: docs/tasks/[TASK-ID]/requirements.md\n\nBASELINE DOCS TO CHECK: [list docs/screens/ and docs/api/ files related to this task]",
   model: "haiku"
@@ -43,6 +44,7 @@ diff-reader の出力を受け取った後、doc-updater を生成して更新�
 
 ```
 Agent(
+  subagent_type: "doc-updater",
   description: "Propose specific content changes for each baseline doc",
   prompt: "Create update proposals per agents/doc-updater.md spec.\n\nDIFF READER OUTPUT:\n[JSON từ diff-reader]\n\nCURRENT DOC CONTENT:\n[Nội dung hiện tại của từng file trong docs_update_needed]\n\nCHANGES SUMMARY:\n[changes_summary từ diff-reader]",
   model: "sonnet"
@@ -67,11 +69,22 @@ Agent(
 
 漏れている文書はありますか？
 
-| | 選択肢 |
-|---|---------|
-| A | いいえ、これで十分 |
-| B | はい — 漏れている文書: ___ |
-| C | その他: ___ |
+```
+
+次に `AskUserQuestion` を使用:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "漏れている文書はありますか？",
+    header: "Docs",
+    multiSelect: false,
+    options: [
+      { label: "いいえ、これで十分", description: "上記の一覧どおりに更新" },
+      { label: "はい、漏れあり", description: "追加が必要な文書を記入します" }
+    ]
+  }]
+})
 ```
 
 **確認待ち。**

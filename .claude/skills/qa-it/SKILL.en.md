@@ -35,6 +35,7 @@ Read in order:
 2. `docs/tasks/[TASK-ID]/analysis.md` — chosen approach, affected APIs/Screens
 3. `docs/tasks/[TASK-ID]/test-plan-ut.md` — UT scope already tested, avoid duplicating
 4. Relevant Screen/API docs (if `## Screen Design Stub` or `## API Design Stub` exists in analysis.md)
+5. Project Commands in `CLAUDE.md` (section `## Project Commands`) — use exactly the test/lint commands there, do not guess. Missing → ask the user once and suggest recording them in `CLAUDE.md`. E2E commands (if any) also come from here.
 
 ### Step 2 — Gate: Confirm IT scope
 

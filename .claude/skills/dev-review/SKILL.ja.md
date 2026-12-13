@@ -16,6 +16,8 @@ description: >
 
 ### Step 1 — コンテキスト収集（サブエージェント）
 
+**まず自動チェックを実行** — `CLAUDE.md` の Project Commands（`## Project Commands` セクション）— 記載された test/lint コマンドをそのまま使用し、推測しない。未記載 → ユーザーに 1 回だけ確認し、`CLAUDE.md` への追記を提案。lint + test を実行し、失敗 → 実際の出力を添えて 🔴 Blocking の指摘として記録。
+
 **前ラウンドのレビュー確認（あれば）:**
 
 `docs/tasks/[TASK-ID]/review-log-R*.md` を探す。存在する場合:

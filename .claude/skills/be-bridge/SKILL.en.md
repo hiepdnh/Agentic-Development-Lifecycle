@@ -73,11 +73,22 @@ Read the request and identify:
 **Assumptions I made** (needs confirmation before doc):
 - [...]
 
-| | Option |
-|---|--------|
-| A | Yes — send questions to JP first |
-| B | No — proceed with the stated assumptions |
-| C | Other: ___ |
+```
+
+Then use `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Send clarification questions to the JP client before writing the doc?",
+    header: "Ask JP",
+    multiSelect: false,
+    options: [
+      { label: "Send questions to JP first (Recommended)", description: "Safest while ambiguities affecting scope remain — wait for JP answers before writing the doc" },
+      { label: "Proceed with assumptions", description: "Faster; assumptions are stated explicitly in the doc for JP to confirm later" }
+    ]
+  }]
+})
 ```
 
 **Wait for confirmation.**

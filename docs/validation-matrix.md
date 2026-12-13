@@ -52,7 +52,9 @@ Verify thủ công hoặc qua session review.
 |----------|-------|------------|--------|-------|
 | dev:analyze dừng tại analysis.md — không tự implement | dev:analyze | Manual session review | 🔲 untested | Hard stop added 8946a6b |
 | dev:implement yêu cầu analysis.md tồn tại trước | dev:implement | Manual session review | 🔲 untested | |
-| dev:implement gate sau mỗi file — không skip | dev:implement | Manual session review | 🔲 untested | |
+| dev-implement: 1 plan gate, không sửa code trước gate, tự chạy test, bước tiếp theo /dev-review | dev-implement | Tier 3 `eval:behavior` (scenario implement) | ✅ pass | `npm run eval:behavior` — pass 2026-12-13, k=1 |
+| Ask First guard hook trả `ask` khi sửa sensitive path / chạy lệnh nhạy cảm | Tất cả (PreToolUse hook) | Hook unit check (`node .claude/hooks/adlc-guard.js --check`) / lint L027 | ✅ pass | Rules trong `.claude/adlc-guard.json` |
+| Agents read-only (`tools: Read, Grep, Glob`) khi cài vào `.claude/agents/` | Tất cả agents | Lint L026 | ✅ pass | Enforce bằng tools allowlist, không chỉ prompt |
 | AskUserQuestion dùng cho multi-choice gates (không plain text) | Tất cả | Manual session review | 🔲 untested | |
 | Risk Classifier chạy trước subagents trong dev:analyze | dev:analyze | Manual session review | 🔲 untested | FRAMEWORK-001 |
 | Harness Delta được ghi sau mỗi task | dev:implement | Manual session review | 🔲 untested | FRAMEWORK-001 |

@@ -13,7 +13,7 @@ description: >
 
 ## ブレインダンプパターン（入力契約）
 
-スキル実行前、開発者は幻覚を減らすために以下のコンテキストブロックを提供すべき:
+このスキルを実行する前、開発者は幻覚を減らすために以下のコンテキストブロックを提供すべき:
 
 ```
 Tech stack: [言語、フレームワーク、DB、インフラ]
@@ -23,11 +23,13 @@ Known gotchas: [コードベースの既知の問題]
 Issue/Task: [リンクまたは内容ペースト]
 ```
 
-コンテキスト不足時 → スキルは続行前に質問する。
+コンテキストが不足している場合 → スキルは続行前に質問する。
 
 ---
 
 ## マルチエージェントアーキテクチャ
+
+このスキルはサブエージェントをオーケストレーションしてコンテキストを清潔に保つ:
 
 ```
 dev-analyze (オーケストレータ)
@@ -36,7 +38,7 @@ dev-analyze (オーケストレータ)
 └── [Subagent 3] planner        → 統合 → オプション提案
 ```
 
-各サブエージェントは **必要最小限のコンテキストのみ** 受領、圧縮された結果を返す。
+各サブエージェントは **必要最小限のコンテキストのみ** を受け取り、圧縮された結果を返す。
 
 ## サブエージェント生成方法
 
@@ -75,7 +77,7 @@ task(
 
 ### ステップ 0 — リスク分類
 
-`docs/risk-classifier.ja.md` に従ってリスク分類:
+サブエージェント生成前、`docs/risk-classifier.ja.md` に従ってリスク分類:
 
 ```
 ## リスク分類 — [TASK-ID]
@@ -86,167 +88,209 @@ task(
 **理由**: [1 文]
 ```
 
-- **Tiny レーン** → 全スキルスキップ、直接パッチ
-- **High-risk レーン** → 即停止、`⚠️ Ask First Gate` 表示、シニア確認まで停止
-- **Normal レーン** → ステップ 1 へ続行
+- **Tiny レーン**（テキスト修正、typo、軽微な config、1 ファイル、挙動変更なし）→ **確認せず直接パッチ**: 修正 → `CLAUDE.md`/`AGENTS.md` の Project Commands に従い lint/test を実行（あれば）→ 差分を 3〜5 行で報告。サブエージェントは生成せず、`analysis.md` も作成しない。スキル終了。
+- **High-risk レーン** → 即停止、`⚠️ Ask First Gate` 表示（`assets/ask-first-gates.ja.md` 参照）、シニア確認まで停止
+- **Normal レーン** → 下記ステップ 1 へ続行
 
 ### ステップ 1 — サブエージェント生成: task-reader
 
+サブエージェントに以下のタスクを割り当て:
 > 「次の Issue/タスクを読み、構造化 JSON を返す:
 > - task_id, title, type (feature/bug/refactor)
 > - business_goal（なぜ必要か）
 > - acceptance_criteria（リスト）
-> - technical_hints（あれば）
-> - unknowns（未解決事項）
+> - technical_hints（Issue 内にあれば）
+> - unknowns（未解決事項）— その情報がないとスコープを決められない場合は `blocking: true` を付ける
 >
-> Issue content: [ペースト]」
+> Issue content: [Issue 内容ペースト]」
 
-### ステップ 2 — ゲート 1: タスク理解の確認
+サブエージェントは **Issue 内容のみ** 受領、コードベースコンテキストは受け取らない。
 
-`question` tool で確認:
+### ステップ 2 — ブロッキングな不明点がある場合のみ停止
 
-```
-question({
-  questions: [{
-    question: "タスクの目的の理解は正しいですか?",
-    header: "理解確認",
-    options: [
-      { label: "正しい", description: "コードベーススキャン続行" },
-      { label: "違う", description: "目的の修正が必要" },
-      { label: "制約不足", description: "未記載の制約あり" },
-    ]
-  }, {
-    question: "事前に読むべき画面/API 文書はありますか?",
-    header: "Docs",
-    options: [
-      { label: "不要", description: "続行" },
-      { label: "あり", description: "link/path 提供予定" },
-    ]
-  }]
-})
-```
-
-**確認待ち。**
+- `blocking: true` の不明点がある → 即座に `question` ツールで質問（不明点 1 件につき 1 問、具体的な選択肢 2〜3 個）。**回答を待ってから**コードベースをスキャン。
+- ない → そのままステップ 3 へ（停止しない）。
 
 ### ステップ 3 — サブエージェント生成: code-scout
 
+サブエージェントに以下のタスクを割り当て:
 > 「コードベース内で次に関連するファイル/モジュールを探索: [task summary]。
-> 返却:
+> 返却内容:
 > - 各関連箇所の file_path:line_number
-> - 関連理由の簡潔な説明
+> - そのファイルが関連する理由の簡潔な説明
 > - 従うべき既存パターン/規約
 >
 > **読取のみ、変更なし**。」
 
-### ステップ 4 — ゲート 2: コードマップ確認
+サブエージェントは task summary + 検索パターンのみ受領、完全な会話履歴は受け取らない。
+
+### ステップ 4 — ゲート 1: タスク理解 + コードマップの確認（1 回）
+
+まとめて提示:
 
 ```
+## [TASK-ID] — 以下のように理解
+
+**目的**: [business goal] · **種別**: [Feature/Bug/Refactor]
+**受け入れ基準**:
+  - AC-001: [...]
+  - AC-002: [...]
+**不明点（ブロッキングではない）**: [リスト または「なし」]
+
+**関連ファイル**:
+| File | Line | 関連理由 |
+|------|------|-------------------|
+| [path] | [N] | [...] |
+
+**従うべき規約**: [pattern 1], [pattern 2]
+```
+
+次に `question` ツールを使用（1 回の呼び出し）:
+
 question({
   questions: [{
-    question: "重要なファイルで漏れているものはありますか?",
-    header: "Files",
+    question: "上記のタスク理解とコード範囲は正しいですか？",
+    header: "タスク理解",
     options: [
-      { label: "漏れなし", description: "コードマップ完全" },
-      { label: "漏れあり", description: "ファイル追加予定" },
+      { label: "正しい、オプション作成へ", description: "2〜3 の実装オプションの提案に進む" },
+      { label: "違う / 不足あり", description: "目的、AC、漏れたファイル、または制約を修正します" },
     ]
   }, {
-    question: "このタスクで触れるべきでないモジュールはありますか?",
-    header: "Avoid",
+    question: "このタスクで触れるべきでないモジュールはありますか？",
+    header: "回避",
     options: [
-      { label: "なし", description: "全ファイル変更可" },
-      { label: "禁止モジュールあり", description: "リスト予定" },
+      { label: "なし", description: "コードマップ内のすべてのファイルを変更可" },
+      { label: "あり", description: "回避すべきモジュールを記入します" },
     ]
   }]
 })
-```
 
 **確認待ち。**
 
 ### ステップ 5 — サブエージェント生成: planner
 
+サブエージェント生成プロンプト:
 > 「以下に基づき:
 > - Task: [summary]
 > - AC: [list]
 > - Relevant files: [file map]
-> - Constraints: [ゲート 1 から]
+> - Constraints: [ステップ 2 とゲート 1 から]
 >
-> トレードオフ付き 2-3 案を提案。
-> 各案: 名前、説明、変更ファイル、見積もり、長所/短所。」
+> トレードオフ付き 2-3 実装オプションを提案。
+> 各オプション: 名前、説明、変更ファイル、見積もり、長所/短所。」
 
-### ステップ 6 — ゲート 3: オプション提示（最重要）
+### ステップ 5.5 — 並列デザインスタブ（プランナーがアーティファクトタイプを特定した場合）
+
+プランナー出力に基づき、`task(subagent_type: "explorer", ...)` で **1 つのメッセージで**並列設計エージェントを生成（同時実行）:
+
+- **タスクに新規または変更された画面が含まれる場合** → `agents/screen-designer.md` に従い `screen-designer` を生成
+- **タスクに新規または変更された API エンドポイントが含まれる場合** → `agents/api-designer.md` に従い `api-designer` を生成
+- **タスクに画面 / API がない場合** → このステップをスキップしてステップ 6 へ
+
+各エージェントへの入力:
+```
+TASK SUMMARY: [task-reader JSON サマリー]
+SELECTED OPTION: [プランナー推奨オプションの名前 + 説明]
+AFFECTED SCREENS / AFFECTED APIS: [プランナー出力または code-scout から]
+EXISTING DOCS: [docs/screens または docs/api の関連内容（あれば）]
+```
+
+エージェントの出力を `docs/tasks/[TASK-ID]/analysis.md` の専用セクションにマージ:
+- `## Screen Design Stub` — screen-designer 出力から
+- `## API Design Stub` — api-designer 出力から
+
+これらのスタブにより、ステップ 6 でのオプション選択時に十分な情報を提供。
+
+```
+✓ デザインスタブ生成完了:
+  - 画面: [N] 件 — [名前リスト]
+  - API: [N] エンドポイント — [メソッド + パス一覧]
+  オプション選択前に analysis.md を確認してください。
+```
+
+---
+
+### ステップ 6 — ゲート 2: オプション選択（最重要）
+
+先に `analysis-compare.html`（ステップ 6.5）を生成し、その後提示:
 
 ```
 ## [N] 実装オプション:
 
-### オプション A: [名前] — [特徴]
+### オプション A: [名前] — [特徴キーワード]
 **説明**: [...]
-**変更ファイル**: `[file]` — [理由]
+**変更ファイル**:
+  - `[file]` — [理由]
 **見積もり**: [X 時間]
 **長所**: [...]
 **短所**: [...]
 **リスク**: [...]
 
-### オプション B / C: [同様]
+### オプション B: [名前]
+[同様]
+
+### オプション C: [名前]（あれば）
+[同様]
 
 ---
-**推奨**: オプション [X]、理由: [具体的]。
+**推奨**: オプション [X]、理由: [具体的理由]。
 ```
 
-`question` tool で選択:
+次に `question` ツールを使用 — 推奨オプションを先頭に置き「(Recommended)」を付け、description = 主なトレードオフ:
 
-```
 question({
   questions: [{
-    question: "優先度: スピード vs 保守性?",
-    header: "Priority",
+    question: "[TASK-ID] の実装オプションを選択してください",
+    header: "オプション",
     options: [
-      { label: "Speed", description: "デリバリースピード優先" },
-      { label: "Maintainability", description: "保守性優先" },
-      { label: "バランス", description: "両者バランス" },
-    ]
-  }, {
-    question: "どのオプションを選択しますか?",
-    header: "選択",
-    options: [
-      { label: "オプション A", description: "[Name A]" },
-      { label: "オプション B", description: "[Name B]" },
-      { label: "オプション C", description: "[Name C]（あれば）" },
+      { label: "A: [名前] (Recommended)", description: "[工数] · [主な長所] · [主な短所]" },
+      { label: "B: [名前]", description: "[工数] · [主な長所] · [主な短所]" },
+      { label: "C: [名前]", description: "[工数] · [主な長所] · [主な短所]" },
     ]
   }]
 })
+
+選択が未確定の制約（納期、スピード vs 保守性の優先度）に依存する場合は、2 問目を**同じ呼び出し**に追加する — 別のゲートに分けない。
+
+**ユーザーの選択待ち。**
+
+### ステップ 6.5 — HTML コンパニオン（オプション比較）
+
+ステップ 6 でユーザーが選択する前、`templates/html-artifact.html` から `docs/tasks/[TASK-ID]/analysis-compare.html` を生成:
+
+- `<table id="options" data-sortable>` を挿入、カラム: オプション | 工数 (h) | リスク | 影響ファイル | 長所 | 短所
+- 各オプション 1 行、工数カラムは `data-type="number"` でソート
+- リスクは `<span class="pill pill-ok|warn|err">` でレンダリング（Low/Med/High）
+- 各オプションに長文用 `<details>` を展開可能
+
+HTML ファイルはワンショットレビュー成果物 — **コミットしない**（`.gitignore` に `docs/tasks/**/*.html` 設定済）。
+
 ```
-
-**ユーザー選択待ち。**
-
-### ステップ 6.5 — HTML コンパニオン
-
-`templates/html-artifact.html` から `docs/tasks/[TASK-ID]/analysis-compare.html` 生成:
-
-- `<table id="options" data-sortable>` 挿入、カラム: オプション | 工数 (h) | リスク | 影響ファイル | 長所 | 短所
-- リスクは `<span class="pill pill-ok|warn|err">` でレンダリング
-- 各オプションに `<details>` 展開可能
-
-HTML はワンショット — **コミットしない**（`.gitignore` 設定済）。
+✓ `docs/tasks/[TASK-ID]/analysis-compare.html` 生成完了
+  ブラウザで開き、決定前にソート/フィルタ可能。
+```
 
 ### ステップ 7 — タスク文書作成
 
-`docs/tasks/[TASK-ID]/analysis.md` 作成:
+ユーザー選択後、`docs/tasks/[TASK-ID]/analysis.md` を作成:
 
 ```markdown
 # Analysis: [TASK-ID]
 
 ## 選択オプション: [名前]
-**理由**: [...]
+**理由**: [議論より]
 
 ## 変更予定ファイル
 | File | 変更種別 | 備考 |
+|------|--------------|---------|
+| | | |
 
-## 不採用案と理由
-- オプション A: [...]
-- オプション B: [...]
+## 検討した他のオプションと不採用理由
+- オプション A: [不採用理由]
+- オプション B: [不採用理由]
 
 ## 残存する未解決の質問
-- [ ] [Question]
+- [ ] [Question あれば]
 ```
 
 ```
@@ -259,13 +303,14 @@ HTML はワンショット — **コミットしない**（`.gitignore` 設定�
 `analysis.md` をレビュー後、`/dev:implement` でコーディング開始。
 ```
 
-**ユーザーが `/dev:implement` トリガーするまで待つ。**
+**ユーザーが `/dev:implement` をトリガーするまで待つ。**
+ユーザーが同意したように見えても、勝手に実装を開始しない。
 
 ---
 
 ## オーケストレータへの注意
 
-- 各サブエージェントは必要最小限のコンテキストのみ
+- 各サブエージェントは必要最小限のコンテキストのみ受領
 - 完全な会話履歴をサブエージェントに渡さない
-- サブエージェントからの結果は次へ渡す前に要約
-- 過剰なファイル（>20）が返ってきた場合、追加フィルタリングを要求
+- サブエージェントからの結果は次のサブエージェントに渡す前に要約
+- サブエージェントが過剰なファイル（>20）を返した場合、追加フィルタリングを要求

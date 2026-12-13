@@ -10,6 +10,9 @@ const codexTransformer = require('./transformers/codex');
 const copilotTransformer = require('./transformers/copilot');
 const { resolveInstalledRefs } = require('./resolve-refs');
 const { injectClaude } = require('./invocation-policy');
+const { stripFrameworkDev } = require('./claude-md');
+const { mergeGuardHook } = require('./guard-settings');
+const { DEFAULTS: GUARD_DEFAULTS } = require('./hooks/adlc-guard');
 
 const BANNER_CC = [
   ' ██╗   ██╗████████╗██╗    █████╗ ██████╗ ██╗      ██████╗ ',
@@ -409,6 +412,40 @@ async function main() {
     const agentFilter = LITE ? (relPath) => LITE_AGENTS.has(relPath) : null;
     const agentsResult = copyDir(path.join(src, 'agents'), path.join(dst, 'agents'), true, agentFilter);
     s.stop(resultMsg('agents/', agentsResult));
+
+    // 2b. Same contracts as native Claude Code subagents. Their `tools:` allowlist is what actually
+    // keeps "read-only" agents read-only — a prompt saying so is not enforcement. Skills spawn them
+    // with Agent({ subagent_type: "<name>" }). Framework-owned: always refreshed.
+    s.start('Installing subagents (.claude/agents/)...');
+    const subDst = path.join(dst, '.claude', 'agents');
+    fs.mkdirSync(subDst, { recursive: true });
+    let subCount = 0;
+    for (const f of fs.readdirSync(path.join(src, 'agents')).filter((x) => x.endsWith('.md'))) {
+      if (agentFilter && !agentFilter(f)) continue;
+      fs.copyFileSync(path.join(src, 'agents', f), path.join(subDst, f));
+      subCount++;
+    }
+    s.stop(`${pc.green('◆')} .claude/agents/ ${pc.dim(`— ${subCount} subagents with tool allowlists`)}`);
+
+    // 2c. Ask First guard: a PreToolUse hook makes the sensitive-change gate deterministic
+    // (assets/ask-first-gates.md). Hook script is framework-owned; the rule file and settings.json
+    // belong to the team, so they are created or merged, never overwritten.
+    s.start('Installing Ask First guard hook...');
+    const hookDir = path.join(dst, '.claude', 'hooks');
+    fs.mkdirSync(hookDir, { recursive: true });
+    fs.copyFileSync(path.join(__dirname, 'hooks', 'adlc-guard.js'), path.join(hookDir, 'adlc-guard.js'));
+    const guardCfg = path.join(dst, '.claude', 'adlc-guard.json');
+    if (!fs.existsSync(guardCfg)) fs.writeFileSync(guardCfg, JSON.stringify(GUARD_DEFAULTS, null, 2) + '\n');
+    const settingsPath = path.join(dst, '.claude', 'settings.json');
+    let guardMsg;
+    try {
+      const merged = mergeGuardHook(fs.existsSync(settingsPath) ? fs.readFileSync(settingsPath, 'utf8') : '');
+      if (merged.added) fs.writeFileSync(settingsPath, merged.text);
+      guardMsg = merged.added ? 'hook registered in .claude/settings.json' : 'hook already registered';
+    } catch (e) {
+      guardMsg = 'settings.json is not valid JSON — add the hook manually (see docs/agent-harness.md)';
+    }
+    s.stop(`${pc.green('◆')} Ask First guard ${pc.dim(`— ${guardMsg}`)}`);
   }
 
   // 3. templates — lang-aware (.html files always pass filter via langFilter).
@@ -553,12 +590,12 @@ async function main() {
       const ocConfigSrc = path.join(src, 'AGENTS.md');
       const ccConfigSrc = path.join(src, 'CLAUDE.md');
       const actualSrc = fs.existsSync(ocConfigSrc) ? ocConfigSrc : ccConfigSrc;
-      fs.copyFileSync(actualSrc, configDst);
+      fs.writeFileSync(configDst, stripFrameworkDev(fs.readFileSync(actualSrc, 'utf8')));
     } else {
       const claudeSrc = LITE
         ? path.join(__dirname, 'CLAUDE.lite.md')
         : path.join(src, 'CLAUDE.md');
-      fs.copyFileSync(claudeSrc, configDst);
+      fs.writeFileSync(configDst, stripFrameworkDev(fs.readFileSync(claudeSrc, 'utf8')));
     }
     s.stop(`${pc.green('◆')} ${CONFIG_FILE}`);
   }

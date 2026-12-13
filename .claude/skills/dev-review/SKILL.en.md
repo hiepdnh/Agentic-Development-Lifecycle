@@ -17,6 +17,8 @@ description: >
 
 ### Step 1 — Gather context (subagent)
 
+**Run automated checks first** — Project Commands in `CLAUDE.md` (section `## Project Commands`) — use exactly the test/lint commands there, do not guess. Missing → ask the user once and suggest recording them in `CLAUDE.md`. Run lint + test; failure → record it as a 🔴 Blocking finding with the actual output.
+
 **Check for a previous review round (if any):**
 
 Look for `docs/tasks/[TASK-ID]/review-log-R*.md`. If it exists:

@@ -92,11 +92,22 @@ Proposed fixes:
 
 I recommend Fix A first (smaller, easier to review).
 
-| | Choice |
-|---|--------|
-| A | Agreed — Fix A |
-| B | Prefer Fix B (broader) |
-| C | Other: ___ |
+```
+
+Then use `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Which fix should be applied?",
+    header: "Fix",
+    multiSelect: false,
+    options: [
+      { label: "Fix A (Recommended)", description: "Small change, easy to review, fixes the root cause directly" },
+      { label: "Fix B (broader)", description: "Wider scope — guards similar cases but a larger diff" }
+    ]
+  }]
+})
 ```
 
 **Wait for confirmation.**
@@ -104,6 +115,8 @@ I recommend Fix A first (smaller, easier to review).
 **Ask First Gate**: If the fix involves any sensitive changes (`assets/ask-first-gates.md`) → needs senior review before applying.
 
 ### Step 5 — Guard
+
+Re-run the full test suite with the command in Project Commands of `CLAUDE.md` (do not guess the command) — the new test reproducing the bug must pass, and existing tests must not break.
 
 After applying the fix:
 
@@ -113,11 +126,22 @@ After applying the fix:
 I will also add a test to prevent regression:
 [Test case description]
 
-| | Choice |
-|---|--------|
-| A | No, that's enough |
-| B | Yes — edge case: ___ |
-| C | Other: ___ |
+```
+
+Then use `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Any edge cases to add to the regression test?",
+    header: "Edge case",
+    multiSelect: false,
+    options: [
+      { label: "No, that's enough", description: "Use the test case described" },
+      { label: "Yes, add an edge case", description: "I will describe the edge case to cover" }
+    ]
+  }]
+})
 ```
 
 **Wait for confirmation.**

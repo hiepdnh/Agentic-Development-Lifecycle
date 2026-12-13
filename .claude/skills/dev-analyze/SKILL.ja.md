@@ -47,6 +47,7 @@ dev-analyze (オーケストレータ)
 task-reader 生成例:
 ```
 Agent(
+  subagent_type: "task-reader",
   description: "Parse GitHub issue into structured JSON",
   prompt: "Read this issue and return structured JSON per agents/task-reader.md spec.\n\nISSUE CONTENT:\n[paste issue content here]",
   model: "haiku"
@@ -56,6 +57,7 @@ Agent(
 code-scout 生成例:
 ```
 Agent(
+  subagent_type: "code-scout",
   description: "Find relevant files for auth task",
   prompt: "Find files relevant to this task. Return JSON per agents/code-scout.md spec.\n\nTASK SUMMARY: [summary]\nTECH STACK: [stack]\nAFFECTED AREAS: [areas]",
   model: "haiku"
@@ -65,6 +67,7 @@ Agent(
 planner 生成例:
 ```
 Agent(
+  subagent_type: "planner",
   description: "Synthesize task + code map into implementation options",
   prompt: "Create 2-3 implementation options per agents/planner.md spec.\n\nTASK: [task-reader JSON]\nCODE MAP: [code-scout JSON]\nCONSTRAINTS: [from Gate 1]",
   model: "sonnet"
@@ -88,7 +91,7 @@ Agent(
 **理由**: [1 文]
 ```
 
-- **Tiny レーン** → このスキル全体をスキップ、直接パッチ
+- **Tiny レーン**（テキスト修正、typo、軽微な config、1 ファイル、挙動変更なし）→ **確認せず直接パッチ**: 修正 → `CLAUDE.md` の Project Commands に従い lint/test を実行（あれば）→ 差分を 3〜5 行で報告。サブエージェントは生成せず、`analysis.md` も作成しない。スキル終了。
 - **High-risk レーン** → 即停止、`⚠️ Ask First Gate` 表示、シニア確認まで停止
 - **Normal レーン** → 下記ステップ 1 へ続行
 
@@ -100,41 +103,20 @@ Agent(
 > - business_goal（なぜ必要か）
 > - acceptance_criteria（リスト）
 > - technical_hints（Issue 内にあれば）
-> - unknowns（未解決事項）
+> - unknowns（未解決事項）— その情報がないとスコープを決められない場合は `blocking: true` を付ける
 >
 > Issue content: [Issue 内容ペースト]」
 
 サブエージェントは **Issue 内容のみ** 受領、コードベースコンテキストは受け取らない。
 
-### ステップ 2 — ゲート 1: タスク理解の確認
+### ステップ 2 — ブロッキングな不明点がある場合のみ停止
 
-```
-## タスク [TASK-ID] を読み、以下のように理解:
-
-**目的**: [business goal]
-**種別**: [Feature/Bug/Refactor]
-**受け入れ基準**:
-  - AC-001: [...]
-  - AC-002: [...]
-
-**不明点**:
-  - [?] [不明点 1]
-  - [?] [不明点 2]
-
-コードベースをスキャンする前に確認:
-
-| # | 質問 | 選択肢 |
-|---|---------|---------|
-| 1 | 目的の理解は正しいか? | A: 正しい / B: 違う — 修正: ___ / C: その他: ___ |
-| 2 | Issue に記載されていない制約はあるか? | A: なし / B: あり — 制約: ___ / C: その他: ___ |
-| 3 | 事前に読むべき画面/API 文書はあるか? | A: 不要 / B: あり — link/path: ___ / C: その他: ___ |
-```
-
-**確認待ち。**
+- `blocking: true` の不明点がある → 即座に `AskUserQuestion` で質問（不明点 1 件につき 1 問、具体的な選択肢 2〜3 個）。**回答を待ってから**コードベースをスキャン。
+- ない → そのままステップ 3 へ（停止しない）。
 
 ### ステップ 3 — サブエージェント生成: code-scout
 
-確認受領後、サブエージェントに以下のタスクを割り当て:
+サブエージェントに以下のタスクを割り当て:
 > 「コードベース内で次に関連するファイル/モジュールを探索: [task summary]。
 > 返却内容:
 > - 各関連箇所の file_path:line_number
@@ -145,23 +127,52 @@ Agent(
 
 サブエージェントは task summary + 検索パターンのみ受領、完全な会話履歴は受け取らない。
 
-### ステップ 4 — ゲート 2: コードマップ確認
+### ステップ 4 — ゲート 1: タスク理解 + コードマップの確認（1 回）
+
+まとめて提示:
 
 ```
-## 関連ファイル発見:
+## [TASK-ID] — 以下のように理解
 
+**目的**: [business goal] · **種別**: [Feature/Bug/Refactor]
+**受け入れ基準**:
+  - AC-001: [...]
+  - AC-002: [...]
+**不明点（ブロッキングではない）**: [リスト または「なし」]
+
+**関連ファイル**:
 | File | Line | 関連理由 |
 |------|------|-------------------|
 | [path] | [N] | [...] |
 
-**既存規約**:
-- [Pattern 1]
-- [Pattern 2]
+**従うべき規約**: [pattern 1], [pattern 2]
+```
 
-| # | 質問 | 選択肢 |
-|---|---------|---------|
-| 1 | 重要なファイルで漏れたものはあるか? | A: なし / B: あり — file: ___ / C: その他: ___ |
-| 2 | このタスクで触れるべきでないモジュールはあるか? | A: なし / B: あり — module: ___ / C: その他: ___ |
+次に `AskUserQuestion` を使用:
+
+```
+AskUserQuestion({
+  questions: [
+    {
+      question: "上記のタスク理解とコード範囲は正しいですか？",
+      header: "タスク理解",
+      multiSelect: false,
+      options: [
+        { label: "正しい、オプション作成へ", description: "2〜3 の実装オプションの提案に進む" },
+        { label: "違う / 不足あり", description: "目的、AC、漏れたファイル、または制約を修正します" }
+      ]
+    },
+    {
+      question: "このタスクで触れるべきでないモジュールはありますか？",
+      header: "回避",
+      multiSelect: false,
+      options: [
+        { label: "なし", description: "コードマップ内のすべてのファイルを変更可" },
+        { label: "あり", description: "回避すべきモジュールを記入します" }
+      ]
+    }
+  ]
+})
 ```
 
 **確認待ち。**
@@ -173,7 +184,7 @@ Agent(
 > - Task: [summary]
 > - AC: [list]
 > - Relevant files: [file map]
-> - Constraints: [ゲート 1 から]
+> - Constraints: [ステップ 2 とゲート 1 から]
 >
 > トレードオフ付き 2-3 実装オプションを提案。
 > 各オプション: 名前、説明、変更ファイル、見積もり、長所/短所。」
@@ -209,7 +220,9 @@ EXISTING DOCS: [docs/screens または docs/api の関連内容（あれば）]
 
 ---
 
-### ステップ 6 — ゲート 3: オプション提示（最重要）
+### ステップ 6 — ゲート 2: オプション選択（最重要）
+
+先に `analysis-compare.html`（ステップ 6.5）を生成し、その後提示:
 
 ```
 ## [N] 実装オプション:
@@ -231,23 +244,26 @@ EXISTING DOCS: [docs/screens または docs/api の関連内容（あれば）]
 
 ---
 **推奨**: オプション [X]、理由: [具体的理由]。
-
-選択前に追加質問:
-
-| # | 質問 | 選択肢 |
-|---|---------|---------|
-| 1 | [選択に影響する制約に関する質問] | _(記入)_ |
-| 2 | 優先度: スピード vs 保守性? | A: デリバリースピード優先 / B: 保守性優先 / C: 両者バランス / D: その他: ___ |
-
-**どのオプションを選択しますか?**
-
-| | 選択肢 |
-|---|---------|
-| A | オプション A |
-| B | オプション B |
-| C | オプション C |
-| D | その他: ___ |
 ```
+
+次に `AskUserQuestion` を使用 — 推奨オプションを先頭に置き「(Recommended)」を付け、description = 主なトレードオフ:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "[TASK-ID] の実装オプションを選択してください",
+    header: "オプション",
+    multiSelect: false,
+    options: [
+      { label: "A: [名前] (Recommended)", description: "[工数] · [主な長所] · [主な短所]" },
+      { label: "B: [名前]", description: "[工数] · [主な長所] · [主な短所]" },
+      { label: "C: [名前]", description: "[工数] · [主な長所] · [主な短所]" }
+    ]
+  }]
+})
+```
+
+選択が未確定の制約（納期、スピード vs 保守性の優先度）に依存する場合は、2 問目を**同じ呼び出し**に追加する — 別のゲートに分けない。
 
 **ユーザーの選択待ち。**
 

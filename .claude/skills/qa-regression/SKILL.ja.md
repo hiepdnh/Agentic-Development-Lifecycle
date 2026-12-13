@@ -50,11 +50,22 @@ description: >
 - 🟡 Should Test（推奨）: [領域一覧]
 - 🟢 Smoke only（スモークのみ）: [領域一覧 — 時間が足りなければスキップ可]
 
-| | 選択肢 |
-|---|--------|
-| A | 確定 — このスコープでチェックリストを作成 |
-| B | スコープ調整 — 変更内容: ___ |
-| C | その他: ___ |
+```
+
+次に `AskUserQuestion` を使用:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "上記のリグレッションスコープで問題ありませんか？",
+    header: "Scope",
+    multiSelect: false,
+    options: [
+      { label: "スコープ確定 (Recommended)", description: "上記の Must/Should/Smoke に従ってチェックリストを作成" },
+      { label: "スコープ調整", description: "領域一覧を修正します" }
+    ]
+  }]
+})
 ```
 
 **確認待ち。**

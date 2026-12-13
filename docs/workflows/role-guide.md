@@ -1,7 +1,9 @@
 # Role Guide — Ai dùng skill nào?
 
 **Framework**: Agentic Development Lifecycle  
-**Last updated**: 2026-05-15
+**Last updated**: 2026-12-13
+
+> Mới dùng? Đọc **`docs/workflows/golden-path.md`** trước: mỗi vai trò chỉ cần 3–4 lệnh. Trang này là danh mục đầy đủ để tra cứu.
 
 ---
 
@@ -27,8 +29,6 @@ Mở `docs/dashboard.html` trong browser. Không cần server. Sections: Stats K
 
 **Không dùng**: dev-*, sec-*, qa-*, arch-*
 
-**Last updated**: 2026-05-12
-
 ---
 
 ## BA (Business Analyst)
@@ -48,15 +48,17 @@ Mở `docs/dashboard.html` trong browser. Không cần server. Sections: Stats K
 | Skill | Khi nào | Output |
 |-------|---------|--------|
 | `/dev-analyze` | Nhận issue, trước khi code | Risk classification + `analysis.md` + `analysis-compare.html` (**dừng — review trước khi implement**) |
-| `/dev-implement` | Sau dev-analyze, phương án đã chọn | Code + `verification.md` + harness delta (**dừng — user test rồi mới dev:review**) |
+| `/dev-implement` | Sau dev-analyze, phương án đã chọn | Xác nhận plan + mode 1 lần → code liền mạch → AI tự chạy lint/test (Project Commands) → `verification.md` + harness delta (**dừng — tiếp theo /dev-review**) |
 | `/dev-review` | Sau implement, trước tạo PR | Review report: code quality + architecture + security trong 1 lần |
 | `/dev-debug` | Khi bị blocked hoặc phát hiện bug | Root cause + fix |
-| `/dev-pr` | Sau dev:review Approve, trước tạo PR | PR description (tự đọc `verification.md`) |
+| `/dev-pr` | Sau /dev-review Approve, trước tạo PR | PR description (tự đọc `verification.md`) |
 
-**Thứ tự bắt buộc**: `dev:analyze` → [review `analysis.md`] → `dev:implement` → [report test results] → `dev:review` → `dev:pr`
+**Thứ tự bắt buộc**: `/dev-analyze` → [review `analysis.md`] → `/dev-implement` → [AI chạy lint/test, test thủ công chỉ cho AC chưa cover] → `/dev-review` → `/dev-pr`
+
+**Điều kiện tiên quyết**: điền `## Project Commands` (test / lint / build / chạy local) trong `CLAUDE.md` — `/dev-implement`, `/dev-review`, `/dev-debug` chạy đúng các lệnh này.
 
 **Risk lanes** (xem `docs/risk-classifier.md`):
-- **Tiny** → patch trực tiếp, bỏ qua `dev:analyze`
+- **Tiny** (không đổi hành vi) → patch trực tiếp + chạy lint/test, bỏ qua phân tích phương án
 - **Normal** → quy trình đầy đủ như trên
 - **High-risk** → dừng trước khi implement, cần senior confirm
 
@@ -73,12 +75,13 @@ Mở `docs/dashboard.html` trong browser. Không cần server. Sections: Stats K
 
 **Vị trí trong sprint:**
 ```
-dev:analyze → [Tech Lead review analysis.md nếu high-risk]
-           → dev:implement
-           → arch:review  (nếu có design decision mới)
-           → sec:review   (nếu có security changes)
-           → dev:pr
+/dev-analyze → [Tech Lead review analysis.md nếu high-risk]
+           → /dev-implement
+           → /dev-review   (code + kiến trúc + security trong 1 lần)
+           → /dev-pr
 ```
+
+`/arch-review` và `/sec-review` chỉ dùng **standalone / tuỳ chọn** (review design trước khi code, hotfix cần check bảo mật nhanh) — không phải bước bắt buộc sau `/dev-implement`.
 
 **3 vai trò chính:**
 1. **Gate high-risk tasks** — Khi `/dev-analyze` phân loại task là `high-risk`, framework bắt buộc dừng và yêu cầu senior/Tech Lead confirm trước khi implement. Đây là gate cứng, không phải tùy chọn.
@@ -93,6 +96,9 @@ dev:analyze → [Tech Lead review analysis.md nếu high-risk]
 
 | Skill | Khi nào | Output |
 |-------|---------|--------|
+| `/qa-ut` | Có spec / dev bắt đầu code | UT plan (単体テスト仕様書); AI chạy lệnh test (Project Commands) và điền sẵn pass/fail, QA xác nhận + chạy TC thủ công; fail → feedback về `/dev-debug` |
+| `/qa-it` | Sau khi `/qa-ut` pass | IT/E2E plan + ghi kết quả |
+| `/qa-bug` | Phát hiện lỗi | Bug report chuẩn (severity, steps, evidence) |
 | `/qa-testplan` | Sau spec, song song với dev | `test-plan.md` + `test-plan.html` (checklist tick được, lưu localStorage) |
 | `/docs-update` | Sau verify và merge | verification.md + updated baseline docs |
 | `/qa-regression` | Trước mỗi release | `regression-checklist.html` (go/no-go decision, status badge tự cập nhật) — export PDF nếu khách JP cần evidence |
@@ -138,7 +144,7 @@ dev:analyze → [Tech Lead review analysis.md nếu high-risk]
 
 ### "Nhận issue mới, cần code"
 ```
-/dev-analyze → [review analysis.md] → /dev-implement → [report test results] → /dev-review → /dev-pr
+/dev-analyze → [review analysis.md] → /dev-implement → [AI chạy lint/test → verification.md] → /dev-review → /dev-pr
 ```
 
 ### "Khách JP yêu cầu thay đổi spec giữa sprint"
@@ -190,7 +196,7 @@ Hoặc trong Claude Code: `/pm-dashboard`
 - Mỗi skill có **gate** — luôn chờ confirm trước khi tiếp tục
 - Multi-choice gates dùng `AskUserQuestion` tool (native TUI, không phải plain text)
 - Subagent được dùng trong dev-analyze, dev-implement (verification), sec-review, qa-regression
-- `dev:analyze` và `dev:implement` đều có **hard stop** — không tự động chạy bước tiếp theo
+- `/dev-analyze` và `/dev-implement` đều có **hard stop** — không tự động chạy bước tiếp theo
 - **Risk Classifier** (`docs/risk-classifier.md`) — bước 0 bắt buộc trước khi bất kỳ dev task nào bắt đầu
 - **Improvement Backlog** (`docs/improvement-backlog.md`) — agent ghi friction sau mỗi task; xem khi muốn cải tiến framework
 - **Validation Matrix** (`docs/validation-matrix.md`) — chạy `bash tests/skill-triggering/run-all.sh` rồi update cột Status

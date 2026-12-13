@@ -11,6 +11,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- **Ask First guard hook** (`bin/hooks/adlc-guard.js` → `.claude/hooks/`). A Claude Code `PreToolUse` hook returns `permissionDecision: "ask"` when a tool call edits a sensitive path (migrations, auth, `.env`, CI workflows, IaC, agent config) or runs a high-impact command (force push, DB migrate, destructive SQL, `terraform apply`, `kubectl apply`, publish, data upload via curl/wget). Ask First gates #1, #4, #6, #11 and #12 are now enforced, not just requested, including inside `/dev-autopilot` and subagents. Rules are in `.claude/adlc-guard.json` (team-owned, never overwritten). The installer merges the hook into an existing `.claude/settings.json`. `ADLC_GUARD=off` disables it; the hook fails open on its own errors.
+- **Native subagents with tool allowlists.** All 12 `agents/*.md` gain `name`, `description` and `tools: Read, Grep, Glob` (`task-reader`: `Read`). Claude Code installs also place them in `.claude/agents/`. Skills spawn them with `subagent_type`, so "read-only" is enforced by the tool allowlist instead of the prompt.
+- **Lint L026** (agent frontmatter and read-only allowlist) and **L027** (`--install`: subagents present, guard registered and valid, framework-dev section stripped).
+- **Behavior eval (Tier 3)** — `npm run eval:behavior` (`scripts/eval/behavior-eval.js`) installs the framework into a copy of the `tests/evals/fixtures/todo-app` fixture, runs core skills end-to-end with a simulated user, and scores stops, `AskUserQuestion` use, gate violations, whether the project's tests were run, and artifact content. `--framework <dir>` measures an older checkout for before/after comparison.
+- **Project Commands** section in `CLAUDE.md` and `bin/CLAUDE.lite.md` (test / lint / build / run). `/dev-implement`, `/dev-review`, `/dev-debug`, `/qa-ut`, `/qa-it` run exactly these commands instead of guessing.
+- **Lint L025** (warn) — a Claude skill gate rendered as a markdown option table instead of `AskUserQuestion`.
+- **Golden path** (`docs/workflows/golden-path.md`) — 3–4 commands per role, team rules, handoff flow.
 - **Eval system** (`tests/evals/README.md`):
   - **Tier 1 static lint** (`scripts/eval/lint.js`, `npm run eval:lint[:install]`) runs in CI and catches stub translations, stale pointers, dead file refs, missing human gates, VN/EN/JA drift, trigger-prompt coverage and trigger-phrase collisions.
   - With `--install`, it also runs the real installer across platform × `--lang` and checks the files users actually receive.
@@ -34,6 +41,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Installed `CLAUDE.md` is ~250 lines shorter.** The "Developing This Framework" part is wrapped in `ADLC:FRAMEWORK-DEV` markers and removed by the installer (`bin/claude-md.js`), so team sessions no longer load framework-maintainer instructions.
+- **`/dev-implement` has fewer stops.** One plan gate (plan + Standard/TDD mode in a single `AskUserQuestion`), then continuous implementation with a one-line progress note per file. It stops mid-way only when blocked, off-plan, or on an Ask First change. It runs lint/test itself and pastes real output into `verification.md`. Manual test steps are asked only for what automated tests do not cover. The next step now points to `/dev-review` (previously `/sec-review`).
+- **`/dev-analyze` merges its gates.** "Confirm understanding" and "confirm code map" become one gate; unknowns stop the flow only when marked blocking. Option choice uses `AskUserQuestion`. Tiny lane is defined as "no behaviour change": a new function with error handling is no longer patched directly.
+- **`AskUserQuestion` replaces markdown option tables** in `/be-bridge`, `/dev-debug`, `/docs-update`, `/qa-regression`.
+- **`/qa-ut`** — when a test command is configured, the AI runs it and pre-fills pass/fail; the human still confirms and runs manual cases.
 - **Lint is stricter.** L007 now rejects top-level frontmatter keys outside the Agent Skills spec (claude.ai and the Skills API reject them). L011 (>500 lines) is now an error.
 - **CI** validates on Node 18, 20 and 22. `engines.node` is raised to `>=18`. The package description and keywords now mention Codex CLI and Copilot CLI.
 - **CLAUDE.md drift fixed:**

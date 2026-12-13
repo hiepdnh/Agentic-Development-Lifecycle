@@ -21,6 +21,7 @@ Read in order:
 1. `docs/tasks/[TASK-ID]/requirements.md` — AC list, business rules
 2. `docs/tasks/[TASK-ID]/analysis.md` — implemented files, chosen approach
 3. Relevant screen / API docs (if referenced in analysis.md)
+4. Project Commands in `CLAUDE.md` (section `## Project Commands`) — use exactly the test/lint commands there, do not guess. Missing → ask the user once and suggest recording them in `CLAUDE.md`.
 
 ### Step 2 — Gate: Confirm UT scope
 
@@ -82,6 +83,7 @@ If user wants auto-generated test code:
 
 ```
 Agent(
+  subagent_type: "test-gen",
   description: "Generate UT code from approved test plan",
   prompt: "Write unit test code per agents/test-gen.md spec.\n\nIMPLEMENTED FILES:\n[files from analysis.md]\n\nTC LIST:\n[TC-UT-xxx list from test-plan-ut.md]\n\nTEST FRAMEWORK:\n[confirmed framework from Gate]\n\nEXISTING TEST EXAMPLES:\n[1-2 existing test files from codebase]",
   model: "sonnet"
@@ -90,9 +92,9 @@ Agent(
 
 ### Step 6 — Gate: UT Execution Results
 
-**⚠️ HUMAN ONLY — AI does not execute tests.**
+**The human confirms the results.** If Project Commands has a test command, the AI runs it first and pre-fills the pass/fail counts + failing TCs (actual output) so the human only needs to confirm/supplement; manual TCs are still executed by the human.
 
-Use the `AskUserQuestion` tool after human runs the test suite:
+Use the `AskUserQuestion` tool for the human to confirm the results:
 
 - Total TCs: pass / fail / blocked / skipped?
 - Which TCs failed? (ID + short error message)

@@ -1,5 +1,9 @@
 ---
+name: review-reader
 model: haiku
+description: >
+  ADLC subagent. Read-only. Parse git diff → phân loại changes theo 3 lens review (code, arch, security). Không suggest fixes. (Subagent (spawned by dev-review))
+tools: Read, Grep, Glob
 ---
 
 # Agent: review-reader

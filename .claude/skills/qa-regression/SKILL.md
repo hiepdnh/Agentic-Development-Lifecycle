@@ -51,11 +51,22 @@ Subagent trả về: file list + blast radius analysis.
 - 🟡 Should Test: [list areas]
 - 🟢 Smoke only: [list areas — nếu thiếu thời gian, skip được]
 
-| | Lựa chọn |
-|---|---------|
-| A | Confirm — tạo checklist theo scope này |
-| B | Điều chỉnh scope — sửa: ___ |
-| C | Khác: ___ |
+```
+
+Rồi dùng `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Scope regression như trên đã ổn chưa?",
+    header: "Scope",
+    multiSelect: false,
+    options: [
+      { label: "Confirm scope (Recommended)", description: "Tạo checklist theo Must/Should/Smoke ở trên" },
+      { label: "Điều chỉnh scope", description: "Tôi sẽ sửa danh sách area" }
+    ]
+  }]
+})
 ```
 
 **Chờ confirm.**

@@ -42,12 +42,12 @@
 ## レーン割り当て（Lane Assignment）
 
 ### Tiny レーン
-**条件**: チェックリスト全項目が NO、変更が小規模かつ自己完結。
+**条件**: チェックリスト全項目が NO、変更が小規模かつ自己完結で、振る舞いを変えない。
 
 **手順**:
 - 直接パッチ、ストーリー文書不要
 - `analysis.md` 不要
-- 最小限の検証: ハッピーパス自己テストのみ
+- 最小限の検証: `CLAUDE.md` の Project Commands に従って lint / テストを実行
 
 **例**: タイポ修正、ボタン色変更、コピーテキスト更新、バリデーションメッセージ修正。
 
@@ -56,7 +56,7 @@
 
 **手順**:
 - `docs/tasks/[TASK-ID]/analysis.md` を作成
-- フルワークフロー実施: `/dev-analyze` → `/dev-implement` → `/dev-pr`
+- フルワークフロー実施: `/dev-analyze` → `/dev-implement` → `/dev-review` → `/dev-pr`（`/dev-implement` はプラン確認ゲート 1 回、連続実装、Project Commands に従って lint / テストを自動実行）
 - 検証: セルフテスト手順付き `verification.md` 作成
 
 **例**: フォームへの新フィールド追加、新 API エンドポイント追加、モジュールリファクタリング。

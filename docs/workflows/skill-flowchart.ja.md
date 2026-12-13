@@ -40,7 +40,7 @@ flowchart TD
         RISK["🔵 リスク分類器\ndocs/risk-classifier.ja.md"]
         ANALYZE["/dev-analyze 🌐\nDev"]
         IMPLEMENT["/dev-implement\nDev"]
-        VERIFY["✅ 検証ゲート\nユーザーがテスト結果報告"]
+        VERIFY["✅ 検証\nAI が Lint + テスト実行 · 手動は未カバー AC のみ"]
         HARNESS["📝 ハーネスデルタ\ndocs/improvement-backlog.md"]
         DEBUG["/dev-debug\nDev"]
         DEVREVIEW["/dev-review\nDev · Tech Lead"]
@@ -93,7 +93,7 @@ flowchart TD
 
     %% Issues → Dev
     ISSUES --> RISK
-    RISK -->|"tiny: 直接パッチ"| PR
+    RISK -->|"tiny: 直接パッチ + Lint/テスト"| PR
     RISK -->|"high-risk: 停止 + シニア確認"| ANALYZE
     RISK -->|"normal レーン"| ANALYZE
     ANALYZE -->|"analysis.md — ハードストップ"| IMPLEMENT
@@ -103,7 +103,7 @@ flowchart TD
     DEBUG --> IMPLEMENT
 
     %% 検証
-    IMPLEMENT -->|"差分 + セルフテスト手順"| VERIFY
+    IMPLEMENT -->|"Lint/テスト出力 + 必要時のみ手動手順"| VERIFY
     VERIFY -->|"verification.md"| HARNESS
     HARNESS -->|"ハードストップ"| DEVREVIEW
 
@@ -160,7 +160,7 @@ JP 顧客 → /be-bridge → /ba-spec (VN) + 設計書 (JP)
 ```
 Issue → リスク分類器（tiny/normal/high-risk）
     [normal] → /dev-analyze → [analysis.md レビュー]
-                    → /dev-implement → [テスト結果報告 → verification.md]
+                    → /dev-implement → [プラン確認 1 回 → 連続実装 → AI が Lint/テスト実行 → verification.md]
                     → [ハーネスデルタチェック]
                     → /dev-review → /dev-pr → /docs-update
                          ↕（バグ）
@@ -200,8 +200,8 @@ Planning          Dev 判断
 | `/ba-user-story` | `/ba-spec` 完了 |
 | `/pm-breakdown` | `/ba-user-story` または既存ユーザーストーリー |
 | `/dev-analyze` | リスク分類器実行済（`docs/risk-classifier.ja.md` 参照）+ Issue/タスク明確（AC 定義済） |
-| `/dev-implement` | `docs/tasks/[ID]/analysis.md` 存在 |
-| `/dev-review` | `/dev-implement` ステップ 5 完了 + `verification.md` 保存 + ハーネスデルタチェック完了 |
+| `/dev-implement` | `docs/tasks/[ID]/analysis.md` 存在 + `CLAUDE.md` の Project Commands（テスト/Lint）記入済 |
+| `/dev-review` | `/dev-implement` ステップ 6 完了 + `verification.md` 保存 + ハーネスデルタチェック完了 |
 | `/dev-pr` | `/dev-review` Approve + ブロッキング Issue なし |
 | `/docs-update` | PR マージ済 |
 | `/qa-regression` | スプリント内全 PR マージ済 |

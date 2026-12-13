@@ -1,5 +1,9 @@
 ---
+name: code-scout
 model: haiku
+description: >
+  ADLC subagent. Read-only. Tìm code liên quan đến task. Không sửa bất cứ gì. (Subagent (spawned by dev-analyze))
+tools: Read, Grep, Glob
 ---
 
 # Agent: code-scout

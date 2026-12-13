@@ -92,11 +92,22 @@ description: >
 
 まず Fix A を推奨します（小さく、レビューしやすい）。
 
-| | 選択 |
-|---|------|
-| A | 同意 — Fix A |
-| B | Fix B（広範）を希望 |
-| C | その他: ___ |
+```
+
+次に `AskUserQuestion` を使用:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "どの修正を適用しますか？",
+    header: "Fix",
+    multiSelect: false,
+    options: [
+      { label: "Fix A (Recommended)", description: "小さな変更でレビューしやすく、根本原因を正しく修正" },
+      { label: "Fix B（広範）", description: "より広い範囲 — 類似ケースも防げるが差分が大きい" }
+    ]
+  }]
+})
 ```
 
 **確認待ち。**
@@ -104,6 +115,8 @@ description: >
 **Ask First Gate**: 修正に機微な変更（`assets/ask-first-gates.ja.md`）が含まれる場合 → 適用前にシニアのレビューが必要。
 
 ### Step 5 — 防御（Guard）
+
+`CLAUDE.md` の Project Commands にあるコマンドで全テストを再実行する（コマンドを推測しない）— バグを再現する新規テストは pass し、既存テストは壊れてはならない。
 
 修正適用後:
 
@@ -113,11 +126,22 @@ description: >
 回帰（リグレッション）防止のためにテストも追加します:
 [テストケースの説明]
 
-| | 選択 |
-|---|------|
-| A | いいえ、これで十分 |
-| B | はい — エッジケース: ___ |
-| C | その他: ___ |
+```
+
+次に `AskUserQuestion` を使用:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "回帰テストに追加すべきエッジケースはありますか？",
+    header: "エッジケース",
+    multiSelect: false,
+    options: [
+      { label: "いいえ、これで十分", description: "説明したテストケースを使用" },
+      { label: "はい、エッジケース追加", description: "カバーすべきエッジケースを記述します" }
+    ]
+  }]
+})
 ```
 
 **確認待ち。**

@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
-> **32 skills for Claude Code, OpenCode, Cursor & Antigravity** — covering the full SDLC for teams building software with AI assistance.
+> **35 skills for Claude Code, OpenCode, Cursor & Antigravity** — covering the full SDLC for teams building software with AI assistance.
 
 ---
 
@@ -60,7 +60,7 @@ npx agentic-development-lifecycle --update --yes
 npx agentic-development-lifecycle --yes --codex
 ```
 
-Generates 34 project-local Codex skills in `.agents/skills/` and adds an ADLC-managed section to `AGENTS.md` without overwriting existing project instructions. Codex installs one language at a time; `--codex` defaults to Vietnamese and also accepts `--lang en` or `--lang ja`.
+Generates 35 project-local Codex skills in `.agents/skills/` and adds an ADLC-managed section to `AGENTS.md` without overwriting existing project instructions. Codex installs one language at a time; `--codex` defaults to Vietnamese and also accepts `--lang en` or `--lang ja`.
 
 ### GitHub Copilot CLI
 
@@ -68,7 +68,7 @@ Generates 34 project-local Codex skills in `.agents/skills/` and adds an ADLC-ma
 npx agentic-development-lifecycle --yes --copilot
 ```
 
-Generates 34 project-local skills in `.github/skills/` and adds an ADLC-managed section to `.github/copilot-instructions.md` without overwriting existing repository instructions. Same one-language-at-a-time constraint as Codex CLI (`--lang vi|en|ja`).
+Generates 35 project-local skills in `.github/skills/` and adds an ADLC-managed section to `.github/copilot-instructions.md` without overwriting existing repository instructions. Same one-language-at-a-time constraint as Codex CLI (`--lang vi|en|ja`).
 
 ### OpenCode
 
@@ -98,7 +98,17 @@ npx agentic-development-lifecycle --yes --antigravity
 
 Generates `.antigravity/skills/` (ported from OpenCode source — `task()` / `question()` syntax) + `AGENTS.md` (project context).
 
-What gets installed (all platforms): skills directory + `templates/` + `docs/workflows/` (and `agents/` for Claude Code only). Codex skills include the delegation contracts they need under each skill's `references/` directory.
+What gets installed (all platforms): skills directory + `templates/` + `docs/workflows/` + the project context file (`CLAUDE.md` / `AGENTS.md` / …, without the framework-maintainer section). Codex skills include the delegation contracts they need under each skill's `references/` directory.
+
+Claude Code only, additionally:
+- `agents/` contracts, also installed as native subagents in `.claude/agents/` (read-only by `tools:` allowlist)
+- the [Ask First guard](#ask-first-guard): hook `.claude/hooks/adlc-guard.js`, team-owned rules `.claude/adlc-guard.json`, registered in `.claude/settings.json` (merged, existing settings kept)
+
+> Only the npx installer (`bin/install.js`) installs `.claude/agents/`, the guard hook and strips the maintainer section. `setup.sh`, `setup.ps1` and the `/install` skill do not — prefer npx.
+
+### After install: fill in Project Commands
+
+Open the installed `CLAUDE.md` and fill the **Project Commands** table (test / lint / build / run). `/dev-implement`, `/dev-review`, `/dev-debug`, `/qa-ut` and `/qa-it` run exactly these commands instead of guessing; left blank, the skill asks. Then read the [golden path](docs/workflows/golden-path.en.md) for your role.
 
 ### Language filter
 
@@ -156,7 +166,7 @@ Installs only 8 skills: `/dev-analyze` `/dev-implement` `/dev-review` `/dev-pr` 
 | Command | What it does | Input → Output |
 |---------|-------------|----------------|
 | `/dev-analyze` | Task → 2-3 implementation options with trade-offs | Issue + codebase → `analysis.md` |
-| `/dev-implement` | Implement file-by-file with human gates + verification + harness delta check | `analysis.md` → Code → `verification.md` |
+| `/dev-implement` | One plan gate (plan + Standard/TDD mode), then continuous implementation; runs lint/test from Project Commands and records real output | `analysis.md` → Code → `verification.md` |
 | `/dev-review` | Holistic review after implement: code quality + architecture + security in one run | Diff + `analysis.md` → Review report → Approve / Request Changes |
 | `/dev-pr` | Generate PR description | Code diff → PR description |
 | `/dev-debug` | Structured debugging: reproduce → localize → fix | Bug report → Fix |
@@ -249,13 +259,30 @@ Heavy tasks spawn lightweight subagents to keep context clean:
 | `test-gen` | `/qa-testplan` | sonnet | oracle | Generate test cases |
 | `doc-updater` | `/docs-update` | sonnet | oracle | Update baseline docs |
 | `pr-resolver` | `/dev-pr` | sonnet | oracle | Analyze review comments → fixes |
+| `api-designer` | `/dev-analyze` | haiku | — | Draft API contract for the chosen option |
+| `screen-designer` | `/dev-analyze` | haiku | — | Draft screen spec for the chosen option |
+| `autopilot-reviewer` | `/dev-autopilot` | sonnet | oracle | Evaluator A → JSON verdict |
+| `autopilot-adversary` | `/dev-autopilot` | sonnet | oracle | Evaluator B (blind, adversarial) → JSON verdict |
+
+In Claude Code all 12 are installed to `.claude/agents/` and spawned by `subagent_type`. Their frontmatter `tools:` allowlist (`Read, Grep, Glob`; `task-reader`: `Read`) is what keeps them read-only — the calling skill does the writing, after a human gate.
 
 ### Human Gates
 
 Every skill has at least 1 human gate — skills present options and **wait for your decision** before proceeding. No auto-execution.
 
-- **Claude Code**: `AskUserQuestion` tool
+- **Claude Code**: `AskUserQuestion` tool (multi-choice gates never use plain markdown option tables)
 - **OpenCode**: `question` tool
+
+Gates sit where decisions are made, not on every step. Example: `/dev-implement` asks once (plan + Standard/TDD mode), then works through the files with one progress line each, stopping only when blocked, going off-plan, or hitting an Ask First change.
+
+### Ask First guard
+
+Claude Code installs a `PreToolUse` hook (`.claude/hooks/adlc-guard.js`) that forces a human confirmation — also inside `/dev-autopilot` and subagents — before:
+
+- edits to migrations, auth code, `.env`, CI config, IaC, or agent config
+- force push, DB migrate, destructive SQL, `terraform apply` / `kubectl apply`, package publish, `curl`/`wget` uploads
+
+Rules live in `.claude/adlc-guard.json` — the team owns and edits it. Validate with `node .claude/hooks/adlc-guard.js --check`; disable for one session with `ADLC_GUARD=off`. The hook fails open on its own errors, so a broken config never locks you out.
 
 ### Typical Workflows
 
@@ -280,9 +307,10 @@ Every skill has at least 1 human gate — skills present options and **wait for 
 /dev-analyze → [review analysis.md] → /dev-implement → /dev-review → /dev-pr
 ```
 
-> **`/dev-analyze`** classifies risk first (tiny / normal / high-risk), then stops after writing `analysis.md`. Review it, then trigger `/dev-implement` manually.  
-> **`/dev-implement`** stops after writing `verification.md` (diff review + self-test results), then prompts a Harness Delta check. Then trigger `/dev-review` — 3-lens report (code quality, architecture, security). After Approve, trigger `/dev-pr`.
+> **`/dev-analyze`** classifies risk first (tiny / normal / high-risk). Tiny (no behaviour change) → patch directly and run lint/test. Otherwise it stops twice: once to confirm its understanding + code map, once to choose an option; open questions stop it only if they block. Output: `analysis.md`.  
+> **`/dev-implement`** confirms the plan once, implements continuously, runs lint/test itself and pastes the real output into `verification.md`; it asks you to test manually only what automated tests don't cover. Then `/dev-review` (code quality, architecture, security) and, after Approve, `/dev-pr`.
 
+Start here — 3–4 commands per role: [`docs/workflows/golden-path.en.md`](docs/workflows/golden-path.en.md)  
 Full step-by-step: [`docs/workflows/sprint-lifecycle.md`](docs/workflows/sprint-lifecycle.md)  
 Who uses which skill: [`docs/workflows/role-guide.md`](docs/workflows/role-guide.md)
 
@@ -326,11 +354,12 @@ Designed for consulting/outsource teams with structured client communication:
 ## Project Structure
 
 ```
-.claude/skills/           # 32 Claude Code Agent Skills, one folder per skill with SKILL.md (canonical source)
-.opencode/skills/         # 32 OpenCode skill files (hand-ported — task()/question() syntax)
-agents/                   # 8 subagent definitions (Claude Code only)
+.claude/skills/           # 35 Claude Code Agent Skills, one folder per skill with SKILL.md (canonical source)
+.opencode/skills/         # 35 OpenCode skill files (hand-ported — task()/question() syntax)
+agents/                   # 12 read-only subagent definitions (installed to .claude/agents/, Claude Code only)
 bin/
   install.js              # Interactive installer — flags: --opencode | --cursor | --antigravity | --codex | --copilot
+  hooks/adlc-guard.js     # Ask First guard (PreToolUse hook)
   transformers/
     cursor.js             # .claude/skills/*/SKILL.md → .cursor/rules/*.mdc at install time
     antigravity.js        # .opencode/skills/ → .antigravity/skills/ alias
@@ -346,7 +375,7 @@ setup.sh                  # Bash installer (Claude Code)
 
 ## Development
 
-This repo IS the framework. The canonical source lives in `.claude/skills/` (32 skill folders × 3 languages = 96 files). The `.opencode/skills/` tree is a hand-maintained port. Cursor and Antigravity targets are generated at install time by transformers in `bin/transformers/` — no separate source files to keep in sync.
+This repo IS the framework. The canonical source lives in `.claude/skills/` (35 skill folders × 3 languages = 105 files). The `.opencode/skills/` tree is a hand-maintained port. Cursor and Antigravity targets are generated at install time by transformers in `bin/transformers/` — no separate source files to keep in sync.
 
 ### Test skill triggering
 

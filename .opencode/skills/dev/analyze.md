@@ -89,7 +89,7 @@ Trước khi spawn bất kỳ subagent nào, classify risk theo `docs/risk-class
 **Lý do**: [1 câu]
 ```
 
-- **Tiny lane** → skip toàn bộ skill này, patch trực tiếp
+- **Tiny lane** (sửa text, typo, config nhỏ, 1 file, không đổi hành vi) → **patch trực tiếp, không hỏi**: sửa → chạy lint/test theo Project Commands trong `CLAUDE.md`/`AGENTS.md` (nếu có) → báo diff 3–5 dòng. Không spawn subagent, không tạo `analysis.md`. Kết thúc skill.
 - **High-risk lane** → dừng ngay, hiện `⚠️ Ask First Gate`, chờ confirm senior trước khi tiếp tục
 - **Normal lane** → tiếp tục Bước 1 bên dưới
 
@@ -101,68 +101,67 @@ Spawn subagent với nhiệm vụ:
 > - business_goal (tại sao cần làm)
 > - acceptance_criteria (list)
 > - technical_hints (nếu có trong issue)
-> - unknowns (những gì chưa rõ)
-> 
+> - unknowns (những gì chưa rõ) — đánh dấu `blocking: true` nếu thiếu thông tin đó thì không xác định được phạm vi
+>
 > Issue content: [paste nội dung issue]"
 
 Subagent CHỈ nhận nội dung issue, không nhận codebase context.
 
-### Bước 2 — Gate 1: Xác nhận hiểu task
+### Bước 2 — Chỉ dừng nếu có unknown chặn
 
-Dùng `question` tool để xác nhận:
-
-question({
-  questions: [{
-    question: "Tôi hiểu đúng mục tiêu task chưa?",
-    header: "Hiểu task",
-    options: [
-      { label: "Đúng rồi", description: "Tiếp tục scan codebase" },
-      { label: "Chưa đúng", description: "Cần sửa lại mục tiêu" },
-      { label: "Thiếu constraint", description: "Có constraint chưa đề cập" },
-    ]
-  }, {
-    question: "Có màn hình/API doc nào tôi nên đọc trước?",
-    header: "Docs",
-    options: [
-      { label: "Không cần", description: "Tiếp tục luôn" },
-      { label: "Có docs", description: "Sẽ cung cấp link/path" },
-    ]
-  }]
-})
-
-**Chờ confirm.**
+- Có unknown `blocking: true` → hỏi ngay bằng `question` tool (mỗi unknown 1 câu, 2–3 lựa chọn cụ thể). **Chờ trả lời** rồi mới scan codebase.
+- Không có → đi thẳng Bước 3 (không dừng).
 
 ### Bước 3 — Spawn Subagent: code-scout
 
-Sau khi nhận confirm, spawn subagent với nhiệm vụ:
+Spawn subagent với nhiệm vụ:
 > "Tìm trong codebase các file/module liên quan đến: [task summary].
 > Trả về:
 > - file_path:line_number cho mỗi điểm liên quan
 > - Mô tả ngắn tại sao file đó liên quan
 > - Patterns/conventions hiện tại cần theo
-> 
+>
 > CHỈ đọc, không sửa gì cả."
 
 Subagent nhận task summary + file patterns để tìm kiếm, không nhận full conversation history.
 
-### Bước 4 — Gate 2: Xác nhận code map
+### Bước 4 — Gate 1: Xác nhận hiểu task + code map (1 lần)
 
-Dùng `question` tool:
+Trình bày gộp:
+
+```
+## [TASK-ID] — tôi hiểu như sau
+
+**Mục tiêu**: [business goal] · **Loại**: [Feature/Bug/Refactor]
+**Acceptance Criteria**:
+  - AC-001: [...]
+  - AC-002: [...]
+**Điểm chưa rõ (không chặn)**: [list hoặc "không có"]
+
+**File liên quan**:
+| File | Line | Tại sao liên quan |
+|------|------|-------------------|
+| [path] | [N] | [...] |
+
+**Conventions cần theo**: [pattern 1], [pattern 2]
+```
+
+Rồi dùng `question` tool (1 lần gọi):
 
 question({
   questions: [{
-    question: "Có file quan trọng nào tôi bỏ sót không?",
-    header: "Files",
+    question: "Hiểu task và phạm vi code như trên đã đúng chưa?",
+    header: "Hiểu task",
     options: [
-      { label: "Không thiếu", description: "Code map đầy đủ" },
-      { label: "Có thiếu", description: "Sẽ bổ sung file" },
+      { label: "Đúng, lên phương án", description: "Tiếp tục đề xuất 2-3 phương án" },
+      { label: "Chưa đúng / thiếu", description: "Tôi sẽ sửa mục tiêu, AC, file bỏ sót hoặc constraint" },
     ]
   }, {
     question: "Có module nào nên TRÁNH chạm vào trong task này?",
-    header: "Avoid",
+    header: "Tránh",
     options: [
-      { label: "Không có", description: "Tất cả files đều OK để sửa" },
-      { label: "Có module cấm", description: "Sẽ liệt kê" },
+      { label: "Không", description: "Được chạm mọi file trong code map" },
+      { label: "Có", description: "Tôi sẽ ghi module cần tránh" },
     ]
   }]
 })
@@ -176,12 +175,45 @@ Spawn subagent với:
 > - Task: [summary]
 > - AC: [list]
 > - Relevant files: [file map]
-> - Constraints: [từ Gate 1]
+> - Constraints: [từ Bước 2 và Gate 1]
 > 
 > Đề xuất 2-3 phương án implement với trade-off.
 > Mỗi phương án gồm: tên, mô tả, files cần thay đổi, estimate, ưu/nhược."
 
-### Bước 6 — Gate 3: Trình bày phương án (QUAN TRỌNG NHẤT)
+### Bước 5.5 — Parallel Design Stubs (nếu planner xác định artifact type)
+
+Dựa trên planner output, spawn parallel design agents bằng `task(subagent_type: "explorer", ...)` **trong cùng 1 message** (chạy song song):
+
+- **Nếu task có màn hình mới hoặc sửa màn hình hiện tại** → spawn `screen-designer` theo `agents/screen-designer.md`
+- **Nếu task có API endpoint mới hoặc thay đổi contract API** → spawn `api-designer` theo `agents/api-designer.md`
+- **Nếu task không có màn hình / API** → bỏ qua bước này, tiếp tục Bước 6
+
+Mỗi agent nhận input:
+```
+TASK SUMMARY: [task-reader JSON summary]
+SELECTED OPTION: [tên + mô tả phương án planner đề xuất cao nhất]
+AFFECTED SCREENS / AFFECTED APIS: [từ planner output hoặc code-scout]
+EXISTING DOCS: [nội dung docs/screens hoặc docs/api liên quan nếu có]
+```
+
+Merge kết quả từ các agents vào `docs/tasks/[TASK-ID]/analysis.md` dưới section riêng:
+- `## Screen Design Stub` — từ screen-designer output
+- `## API Design Stub` — từ api-designer output
+
+Stub này giúp human có đủ thông tin để chọn phương án ở Bước 6.
+
+```
+✓ Design stubs đã sinh:
+  - Screen: [N] màn hình — [tên danh sách]
+  - API: [N] endpoint — [danh sách method + path]
+  Xem chi tiết trong analysis.md trước khi chọn phương án.
+```
+
+---
+
+### Bước 6 — Gate 2: Chọn phương án (QUAN TRỌNG NHẤT)
+
+Sinh `analysis-compare.html` (Bước 6.5) trước, rồi trình bày:
 
 ```
 ## Tôi có [N] phương án thi công:
@@ -205,33 +237,27 @@ Spawn subagent với:
 **Đề xuất của tôi**: Phương án [X] vì [lý do cụ thể].
 ```
 
-Dùng `question` tool để chọn:
+Rồi dùng `question` tool — phương án đề xuất đứng đầu, gắn "(Recommended)", description = trade-off chính:
 
 question({
   questions: [{
-    question: "Priority: speed vs maintainability?",
-    header: "Priority",
+    question: "Chọn phương án cho [TASK-ID]?",
+    header: "Phương án",
     options: [
-      { label: "Speed", description: "Ưu tiên tốc độ deliver" },
-      { label: "Maintainability", description: "Ưu tiên code sạch, dễ bảo trì" },
-      { label: "Cân bằng", description: "Cân bằng cả hai" },
-    ]
-  }, {
-    question: "Bạn muốn chọn phương án nào?",
-    header: "Chọn PA",
-    options: [
-      { label: "Phương án A", description: "[Tên PA A]" },
-      { label: "Phương án B", description: "[Tên PA B]" },
-      { label: "Phương án C", description: "[Tên PA C] (nếu có)" },
+      { label: "A: [Tên] (Recommended)", description: "[effort] · [ưu chính] · [nhược chính]" },
+      { label: "B: [Tên]", description: "[effort] · [ưu chính] · [nhược chính]" },
+      { label: "C: [Tên]", description: "[effort] · [ưu chính] · [nhược chính]" },
     ]
   }]
 })
+
+Nếu lựa chọn phụ thuộc constraint chưa biết (deadline, ưu tiên tốc độ vs maintainability), thêm 1 câu hỏi thứ 2 vào **cùng lần gọi** — không tách thành gate riêng.
 
 **Chờ human chọn phương án.**
 
 ### Bước 6.5 — Render HTML companion (so sánh phương án)
 
-Trước khi human chọn ở Bước 6, sinh `docs/tasks\[TASK-ID]\analysis-compare.html` từ template `templates/html-artifact.html`:
+Trước khi human chọn ở Bước 6, sinh `docs/tasks/[TASK-ID]/analysis-compare.html` từ template `templates/html-artifact.html`:
 
 - Inject `<table id="options" data-sortable>` với các cột: Phương án | Effort (h) | Risk | Files chạm | Ưu | Nhược
 - Mỗi phương án 1 row, cột Effort dùng `data-type="number"` để sort

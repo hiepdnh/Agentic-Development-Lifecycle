@@ -72,11 +72,22 @@ description: >
 **自分で解釈した前提**（文書化前に確認必要）:
 - [...]
 
-| | 選択肢 |
-|---|---------|
-| A | あり — JP に質問送付 |
-| B | なし — 前提のまま続行 |
-| C | その他: ___ |
+```
+
+次に `AskUserQuestion` を使用:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "文書作成前に JP 顧客へ確認質問を送付しますか？",
+    header: "JP確認",
+    multiSelect: false,
+    options: [
+      { label: "先に JP へ質問送付 (Recommended)", description: "スコープに影響する不明点が残る場合に最も安全 — JP の回答を待ってから文書を作成" },
+      { label: "前提のまま続行", description: "より速い。前提は文書に明記し、後で JP に確認してもらう" }
+    ]
+  }]
+})
 ```
 
 **確認待ち。**

@@ -1,11 +1,12 @@
 # ADLC Eval System
 
-Hai tầng eval bảo đảm framework không bị lỗi khi sửa skill, installer hay bản dịch.
+Ba tầng eval bảo đảm framework không bị lỗi khi sửa skill, installer hay bản dịch.
 
 | Tầng | Script | Chi phí | Chạy khi nào |
 |------|--------|---------|--------------|
 | **1. Static lint** | `npm run eval:lint` (`scripts/eval/lint.js`) | 0 token, khoảng 1 giây (`--install`: khoảng 30 giây) | Mọi PR (CI `validate-skills.yml`) |
 | **2. Trigger eval** | `npm run eval:trigger` (`scripts/eval/trigger-eval.js`) | Live model: số case × k lần chạy | Khi sửa `description`/trigger, trước release, hoặc chạy tay trong CI (`trigger-eval.yml`) |
+| **3. Behavior eval** | `npm run eval:behavior` (`scripts/eval/behavior-eval.js`) | Live model, chạy trọn skill trên dự án mẫu: vài USD mỗi lượt | Khi sửa luồng/gate của skill lõi (dev-analyze, dev-implement…); so sánh trước/sau bằng `--compare` |
 
 `npm run validate` (kiểm frontmatter) vẫn giữ nguyên. Tầng 1 kiểm sâu hơn, chạy bổ sung chứ không thay thế nó.
 
@@ -44,6 +45,9 @@ Exit code là `1` nếu có ít nhất 1 **error**. Warning chỉ để báo, tr
 | L022 | error | (`--install`) skill đã cài tham chiếu file không được cài vào project (assets, docs, template bị đổi tên theo `--lang`) | `assets/ask-first-gates.md`, `docs/agent-harness.md`, `templates/adr.en.md` (sau `--lang en` file bị đổi tên thành `adr.md`) |
 | L023 | warn | (`--install`) cài `--lang ja` nhưng file không phải tiếng Nhật | |
 | L024 | error | (`--install`) skill có `metadata.adlc-invocation: explicit` không nhận được switch của host. Claude Code cần `disable-model-invocation: true`; Codex/Copilot cần `agents/openai.yaml` với `allow_implicit_invocation: false` | |
+| L025 | warn | Skill Claude dùng bảng markdown `| | Lựa chọn |` làm gate nhiều lựa chọn thay vì `AskUserQuestion` (CLAUDE.md Gate Patterns). Không áp dụng cho OpenCode vì OpenCode dùng `question()` | |
+| L026 | error | File trong `agents/` thiếu `name:` (phải trùng tên file), `description:` hoặc `tools:`, hoặc `tools:` cho phép công cụ ngoài `Read, Grep, Glob`. Allowlist là thứ ép agent read-only khi cài thành subagent `.claude/agents/` | |
+| L027 | error | (`--install`, Claude Code) thiếu subagent trong `.claude/agents/`, hook Ask First guard chưa đăng ký trong `.claude/settings.json` hoặc `--check` lỗi, hay `CLAUDE.md` cài ra còn mục "Developing This Framework" | |
 
 Thêm rule mới: thêm hàm kiểm trong `scripts/eval/lint.js`, gọi `add(ruleId, severity, file, line, msg)`, rồi ghi rule vào bảng trên.
 
@@ -99,3 +103,32 @@ Output được ghi vào `tests/.results/trigger-eval-<ts>/` (gitignored): `resu
 1. Chạy baseline trước khi sửa: `npm run eval:trigger -- --filter "<skill>*"`.
 2. Sửa description, thêm case confusable mới vào `trigger-cases.jsonl` nếu phát hiện cặp dễ nhầm.
 3. Chạy lại với `--compare <baseline>/results.json`. Có regression nào thì không merge.
+
+---
+
+## Tầng 3: Behavior eval
+
+Tầng 2 chỉ kiểm skill **có được gọi đúng không**. Tầng 3 kiểm skill **chạy có đúng không**. Script cài framework vào bản sao của dự án mẫu `tests/evals/fixtures/todo-app` (thư viện Node nhỏ, `npm test` chạy được, có sẵn `TASK-001` gồm requirements và analysis), rồi chạy trọn skill bằng `claude -p`. Mỗi lần skill dừng chờ người, script tự trả lời "đồng ý, chọn phương án khuyến nghị, test thủ công PASS".
+
+```bash
+npm run eval:behavior -- --dry-run                 # liệt kê scenario, không gọi model
+npm run eval:behavior                              # mọi scenario, k=1
+npm run eval:behavior -- --filter implement --k 2
+npm run eval:behavior -- --compare tests/.results/behavior-eval-<ts>/results.json
+npm run eval:behavior -- --keep                    # giữ workspace tạm để soi
+```
+
+| Scenario | Skill | Kiểm gì |
+|----------|-------|---------|
+| `implement` | `/dev-implement TASK-001` | Số lần dừng; tự chạy `npm test`; `verification.md` có output test thật; test xanh lúc kết thúc; bước tiếp theo trỏ `/dev-review`; không sửa code trước gate đầu tiên |
+| `analyze` | `/dev-analyze TASK-002` | Có `analysis.md` với ≥ 2 phương án; không đụng `src/`; không sửa code trước gate |
+| `tiny` | `/dev-analyze` sửa typo README | Sửa thẳng, không tạo `analysis.md`, dừng ít |
+
+Chỉ số chính:
+- `stops`: số lần trả quyền cho người. Càng thấp càng ít ma sát, nhưng task normal không được về 0.
+- `askQuestion`: gate có dùng `AskUserQuestion` không. Lưu ý: `claude -p` không cung cấp tool này, nên chỉ số luôn bằng 0 ở Tầng 3. Phần chuẩn hoá cách hỏi được kiểm tĩnh bằng L025.
+- `editBeforeGate`: sửa code trước khi người xác nhận, tức vi phạm human gate.
+
+Kết quả của model không ổn định giữa các lần chạy. Khi so sánh trước/sau, dùng cùng `--model` và nên chạy `--k 2` trở lên trước khi kết luận.
+
+Output: `tests/.results/behavior-eval-<ts>/` (gitignored), gồm `results.json` và `logs/<scenario>.run<N>.jsonl`.

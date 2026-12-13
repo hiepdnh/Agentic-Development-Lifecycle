@@ -17,6 +17,8 @@ description: >
 
 ### Bước 1 — Thu thập context (subagent)
 
+**Chạy kiểm tra tự động trước** — Project Commands trong `CLAUDE.md` (section `## Project Commands`) — dùng đúng lệnh test/lint ở đó, không tự đoán. Thiếu → hỏi user 1 lần và đề xuất ghi vào `CLAUDE.md`. Chạy lint + test; fail → ghi thành finding 🔴 Blocking kèm output thực tế.
+
 **Kiểm tra review round trước (nếu có):**
 
 Tìm `docs/tasks/[TASK-ID]/review-log-R*.md`. Nếu tồn tại:

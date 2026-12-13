@@ -42,12 +42,12 @@ Xác định loại input trước khi classify risk:
 ## Lane Assignment
 
 ### Tiny Lane
-**Điều kiện**: Không có item nào YES trong checklist, thay đổi nhỏ và self-contained.
+**Điều kiện**: Không có item nào YES trong checklist, thay đổi nhỏ, self-contained và không đổi hành vi.
 
 **Quy trình**:
 - Patch trực tiếp, không cần story doc
 - Không cần analysis.md
-- Verification tối thiểu: tự test happy path
+- Verification tối thiểu: chạy lint/test theo Project Commands trong `CLAUDE.md`
 
 **Ví dụ**: Sửa typo, đổi màu button, cập nhật copy text, fix lỗi validation message.
 
@@ -56,7 +56,7 @@ Xác định loại input trước khi classify risk:
 
 **Quy trình**:
 - Tạo `docs/tasks/[TASK-ID]/analysis.md`
-- Chạy đủ `/dev-analyze` → `/dev-implement` → `/dev-pr`
+- Chạy đủ `/dev-analyze` → `/dev-implement` → `/dev-review` → `/dev-pr` (`/dev-implement`: 1 plan gate, code liền mạch, tự chạy lint/test theo Project Commands)
 - Verification: tạo `verification.md` với self-test steps
 
 **Ví dụ**: Thêm field mới vào form, thêm API endpoint mới, refactor một module.

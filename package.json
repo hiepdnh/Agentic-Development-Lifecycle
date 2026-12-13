@@ -14,6 +14,7 @@
     "eval:lint": "node scripts/eval/lint.js",
     "eval:lint:install": "node scripts/eval/lint.js --install",
     "eval:trigger": "node scripts/eval/trigger-eval.js",
+    "eval:behavior": "node scripts/eval/behavior-eval.js",
     "test": "node scripts/validate-skills.js && node scripts/eval/lint.js --install"
   },
   "dependencies": {

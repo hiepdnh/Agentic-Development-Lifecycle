@@ -20,6 +20,7 @@ description: >
 1. `docs/tasks/[TASK-ID]/requirements.md` — AC 一覧、ビジネスルール
 2. `docs/tasks/[TASK-ID]/analysis.md` — 実装済みファイル、選択した方式
 3. 関連する画面 / API ドキュメント（analysis.md で参照されている場合）
+4. `CLAUDE.md` の Project Commands（`## Project Commands` セクション）— 記載された test/lint コマンドをそのまま使用し、推測しない。未記載 → ユーザーに 1 回だけ確認し、`CLAUDE.md` への追記を提案。
 
 ### Step 2 — ゲート: UT スコープ確認
 
@@ -81,6 +82,7 @@ HTML ファイルはコミットしない。`test-plan-ut.md` が正本 (source 
 
 ```
 Agent(
+  subagent_type: "test-gen",
   description: "Generate UT code from approved test plan",
   prompt: "Write unit test code per agents/test-gen.md spec.\n\nIMPLEMENTED FILES:\n[files from analysis.md]\n\nTC LIST:\n[TC-UT-xxx list from test-plan-ut.md]\n\nTEST FRAMEWORK:\n[confirmed framework from Gate]\n\nEXISTING TEST EXAMPLES:\n[1-2 existing test files from codebase]",
   model: "sonnet"
@@ -89,9 +91,9 @@ Agent(
 
 ### Step 6 — ゲート: UT 実行結果
 
-**⚠️ HUMAN ONLY — AI はテストを実行しない。**
+**結果を確定するのは人間。** Project Commands にテストコマンドがある場合、AI が先にそのコマンドを実行し、pass/fail 件数と失敗 TC（実際の出力）を事前記入する。人間は確認・補足のみ行う。手動 TC は引き続き人間が実行する。
 
-人間がテストスイートを実行した後、`AskUserQuestion` ツールを使用:
+人間が結果を確認するため、`AskUserQuestion` ツールを使用:
 
 - TC 総数: pass / fail / blocked / skipped は?
 - 失敗した TC は? （ID + 短いエラーメッセージ）

@@ -79,12 +79,14 @@ Step 3 の必須 evaluator ループを免除しない。**
 
 ```
 Agent({
+  subagent_type: "autopilot-reviewer",
   description: "Evaluate autonomous iteration (Evaluator A)",
   prompt: "Read agents/autopilot-reviewer.md. Evaluate TASK_ID, AC, RISK_LANE, BASE_BRANCH, ITERATION, analysis/state paths, validation evidence, and git diff. Return JSON only.",
   model: "sonnet"
 })
 
 Agent({
+  subagent_type: "autopilot-adversary",
   description: "Evaluate autonomous iteration (Evaluator B — adversarial)",
   prompt: "Read agents/autopilot-adversary.md. Same TASK_ID, AC, RISK_LANE, BASE_BRANCH, ITERATION, analysis/state paths, validation evidence, and git diff — do NOT reveal Evaluator A's verdict. Return JSON only.",
   model: "sonnet"
@@ -101,6 +103,7 @@ Agent({
 
 ```
 Agent({
+  subagent_type: "autopilot-reviewer",
   description: "Devil's-advocate re-check on unanimous pass",
   prompt: "Both independent evaluators returned pass for this iteration. Assume that is wrong. Re-read the same evidence and git diff and argue the strongest case for why this should NOT pass. If you find a genuine blocking issue, return verdict: changes_required with the finding. If after genuinely trying you find nothing, return verdict: pass and state explicitly what you tried to break. Return JSON only, same shape as agents/autopilot-reviewer.md.",
   model: "sonnet"

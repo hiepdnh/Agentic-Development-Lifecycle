@@ -21,6 +21,7 @@ description: >
 1. `docs/tasks/[TASK-ID]/requirements.md` — AC list, business rules
 2. `docs/tasks/[TASK-ID]/analysis.md` — files đã implement, approach đã chọn
 3. Màn hình / API docs liên quan (nếu có trong analysis.md)
+4. Project Commands trong `CLAUDE.md` (section `## Project Commands`) — dùng đúng lệnh test/lint ở đó, không tự đoán. Thiếu → hỏi user 1 lần và đề xuất ghi vào `CLAUDE.md`.
 
 ### Bước 2 — Gate: Xác nhận scope UT
 
@@ -82,6 +83,7 @@ Nếu user muốn auto-generate test code:
 
 ```
 Agent(
+  subagent_type: "test-gen",
   description: "Generate UT code from approved test plan",
   prompt: "Write unit test code per agents/test-gen.md spec.\n\nIMPLEMENTED FILES:\n[files từ analysis.md]\n\nTC LIST:\n[TC-UT-xxx list từ test-plan-ut.md]\n\nTEST FRAMEWORK:\n[framework đã xác nhận ở Gate]\n\nEXISTING TEST EXAMPLES:\n[1-2 file test hiện có trong codebase]",
   model: "sonnet"
@@ -90,9 +92,9 @@ Agent(
 
 ### Bước 6 — Gate: Kết quả thực thi UT
 
-**⚠️ HUMAN ONLY — AI không thực thi test.**
+**Human là người xác nhận kết quả.** Nếu có lệnh test trong Project Commands, AI chạy lệnh đó trước và điền sẵn số pass/fail + TC fail (output thực tế) để human chỉ cần xác nhận/bổ sung; TC thủ công vẫn do human thực thi.
 
-Dùng `AskUserQuestion` tool sau khi human chạy test suite:
+Dùng `AskUserQuestion` tool để human xác nhận kết quả:
 
 - Tổng TC: pass / fail / blocked / skipped?
 - TC nào fail? (ID + error message ngắn)

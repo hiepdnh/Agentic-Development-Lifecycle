@@ -1,5 +1,9 @@
 ---
+name: doc-updater
 model: sonnet
+description: >
+  ADLC subagent. Đọc baseline docs + diff-reader output, tạo doc update proposals. Không tự apply. (Subagent (spawned by docs-update))
+tools: Read, Grep, Glob
 ---
 
 # Agent: doc-updater

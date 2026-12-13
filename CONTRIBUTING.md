@@ -21,18 +21,23 @@ No build step — skill files are plain Markdown.
 ```
 .claude/skills/         # Claude Code Agent Skills (one folder per skill)
 .opencode/skills/       # OpenCode skills (VN + .en.md EN variants)
-agents/                 # Subagent definitions spawned by orchestrator skills
+agents/                 # Read-only subagent definitions (installed to .claude/agents/)
 templates/              # Skeleton templates referenced by skills
-bin/CLAUDE.lite.md      # Drop-in CLAUDE.md used by `--lite` minimal install
-tests/skill-triggering/ # Trigger test prompts + test scripts
 bin/install.js          # npm installer
+bin/CLAUDE.lite.md      # Drop-in CLAUDE.md used by `--lite` minimal install
+bin/claude-md.js        # Strips the ADLC:FRAMEWORK-DEV block from the installed CLAUDE.md
+bin/guard-settings.js   # Merges the guard hook into .claude/settings.json
+bin/hooks/              # adlc-guard.js — Ask First PreToolUse hook (installed to .claude/hooks/)
+scripts/eval/           # lint.js (Tier 1), trigger-eval.js (Tier 2), behavior-eval.js (Tier 3)
+tests/skill-triggering/ # Trigger test prompts + test scripts
+tests/evals/            # Trigger cases, behavior-eval fixtures, rule docs (README.md)
 ```
 
 ---
 
 ## Adding a new skill
 
-Every skill ships in **4 files**:
+Every skill ships in **6 files**:
 
 | File | Platform | Language |
 |------|----------|----------|
@@ -41,18 +46,19 @@ Every skill ships in **4 files**:
 | `.claude/skills/<role-command>/SKILL.ja.md` | Claude Code | Japanese |
 | `.opencode/skills/<role>/<name>.md` | OpenCode | Vietnamese |
 | `.opencode/skills/<role>/<name>.en.md` | OpenCode | English |
+| `.opencode/skills/<role>/<name>.ja.md` | OpenCode | Japanese |
 
 ### Claude Code skill anatomy
 
 ```markdown
 ---
-name: role:command
+name: role-command
 description: >
   One-line description. Used for auto-triggering.
-  Trigger khi: user nói "...", hoặc gõ /role:command.
+  Trigger khi: user nói "...", hoặc gõ /role-command.
 ---
 
-# Skill: /role:command
+# Skill: /role-command
 **Role**: Developer
 **Mục đích**: What this skill does.
 
@@ -71,8 +77,28 @@ description: >
 ### Rules
 
 - Every skill must have **at least 1 human gate** (`**Chờ confirm.**` / `**Wait for confirm.**`)
-- `name` in frontmatter must match file path (`role:command`)
+- `name` in frontmatter must equal the folder name (`role-command`) for Claude Code; OpenCode uses `role:command`
 - `description` drives auto-trigger — include natural-language phrases users would type
+- Multi-choice gates use the `AskUserQuestion` tool, never a markdown option table (lint L025)
+- Spawn ADLC agents with `Agent({ subagent_type: "<agent-name>", ... })` so the installed read-only subagent is used
+
+---
+
+## Adding or changing an agent (`agents/`)
+
+Each `agents/<name>.md` needs frontmatter (lint L026):
+
+```markdown
+---
+name: <name>            # must equal the filename
+model: haiku | sonnet
+description: >
+  ADLC subagent. Read-only. What it returns.
+tools: Read, Grep, Glob # allowlist — only these three are allowed
+---
+```
+
+The `tools:` allowlist is what keeps the agent read-only once installed to `.claude/agents/`; the calling skill writes files after a human gate.
 
 ---
 
@@ -104,6 +130,19 @@ Requires: `claude` CLI authenticated + `jq` installed.
 
 ---
 
+## Validation and evals
+
+```bash
+npm test                            # validate + Tier 1 lint incl. installer matrix (same as CI)
+npm run eval:lint                   # Tier 1 static lint only (rules L001–L027, see tests/evals/README.md)
+npm run eval:trigger -- --dry-run   # Tier 2 trigger eval — live model, costs tokens
+npm run eval:behavior -- --dry-run  # Tier 3 behavior eval — live model (~$3/run), fixture tests/evals/fixtures/todo-app
+```
+
+`npm test` must pass with 0 errors. When changing a skill `description`, run Tier 2 before/after with `--compare`; when changing a core skill's flow or gates (`dev-analyze`, `dev-implement`, …), do the same with Tier 3.
+
+---
+
 ## Updating the installer
 
 When adding skills, update `bin/install.js` if new directories need to be copied. The installer uses `copyDir()` — add a new step following the existing pattern.
@@ -120,9 +159,9 @@ npx agentic-development-lifecycle --yes
 ## Submitting a PR
 
 1. Fork → create branch `feat/<name>` or `fix/<name>`
-2. Make changes — 4 files per new skill (VN + EN × Claude Code + OpenCode)
+2. Make changes — 6 files per new skill (VN + EN + JA × Claude Code + OpenCode)
 3. Add test prompts
-4. Verify installer still works
+4. Run `npm test` (0 errors) and verify the installer still works
 5. Open PR against `main`
 
 PR description should list:
