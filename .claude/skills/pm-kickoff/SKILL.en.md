@@ -7,6 +7,8 @@ description: >
   "setup dự án từ đầu", "project mới cho khách JP", "khởi tạo framework mới",
   "start new project", "new greenfield project", "project for JP client",
   "init new framework", or type /pm-kickoff.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # Skill: /pm-kickoff

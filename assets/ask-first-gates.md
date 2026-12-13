@@ -3,6 +3,8 @@
 Những thay đổi sau **bắt buộc phải dừng lại và hỏi senior/tech lead** trước khi thực hiện.  
 File này là nguồn sự thật duy nhất — tham chiếu từ `/dev-implement`, `/dev-pr`, `/dev-debug`, `/sec-review`.
 
+**Được ép bằng hook**: các mục #1, #4, #6, #11, #12 có đường dẫn/lệnh nhận diện được sẽ bị hook `.claude/hooks/adlc-guard.js` chặn lại để hỏi người (cấu hình: `.claude/adlc-guard.json`). Các mục còn lại (breaking API, PII mới, CORS, crypto…) cần đọc hiểu nội dung thay đổi nên vẫn do skill tự dừng.
+
 ---
 
 ## Danh sách
@@ -19,6 +21,8 @@ File này là nguồn sự thật duy nhất — tham chiếu từ `/dev-impleme
 | 8 | Thay đổi CORS configuration | Sai = CSRF hoặc block frontend production |
 | 9 | Thay đổi cryptographic implementation | Custom crypto = almost always wrong |
 | 10 | Thêm new external API integration | Mở surface attack mới, cần security review |
+| 11 | Agent/LLM workflow đủ cả 3 điều kiện Rule of Two (input không tin cậy + secret/PII + tác động ra ngoài) — R-11 | Prompt injection → lộ secret hoặc hành động trái phép (OWASP ASI01/ASI02); phải loại bỏ 1 điều kiện, approval không đủ |
+| 12 | Thêm/đổi MCP server, plugin, hook, skill hoặc mở rộng quyền tool của agent | Supply chain + privilege của agent (OWASP ASI03/ASI04); tool mới chạy với quyền của user |
 
 ---
 

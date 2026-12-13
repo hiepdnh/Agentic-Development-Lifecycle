@@ -1,9 +1,11 @@
 # Sprint Lifecycle — End-to-End Guide
 
 **Framework**: Agentic Development Lifecycle  
-**Last updated**: 2026-05-15
+**Last updated**: 2026-12-13
 
 > 📊 Xem quick dashboard: chạy `/pm-dashboard` → tạo `sprint-status.html` (kanban + health table + backlog)
+
+> Mới dùng? Đọc **`docs/workflows/golden-path.md`** trước: mỗi vai trò chỉ cần 3–4 lệnh. Trang này mô tả luồng sprint chi tiết.
 
 ---
 
@@ -65,9 +67,14 @@ Giai đoạn 5: Retrospective
 
 ## Giai đoạn 2: Development
 
+### 2.0 Điều kiện tiên quyết: Project Commands
+Điền section **`## Project Commands`** trong `CLAUDE.md` của dự án (test / lint / build / chạy local). `/dev-implement`, `/dev-review`, `/dev-debug`, `/qa-ut`, `/qa-it` chạy **đúng các lệnh này**, không tự đoán. Thiếu section → skill hỏi 1 lần và đề xuất ghi vào `CLAUDE.md` để cả team dùng chung.
+
+**Ask First guard**: hook `.claude/hooks/adlc-guard.js` (rules: `.claude/adlc-guard.json`) bắt buộc hỏi người trước khi AI sửa file nhạy cảm (migration, auth, `.env`, CI, hạ tầng, cấu hình agent) hoặc chạy lệnh tác động lớn (force push, migrate, publish…) — kể cả trong `/dev-autopilot` và subagent.
+
 ### 2.1 Risk Classification
 Trước khi bắt đầu bất kỳ task nào, classify risk theo `docs/risk-classifier.md`:
-- **Tiny** → patch trực tiếp, bỏ qua analysis.md
+- **Tiny** (không đổi hành vi: text, typo, config nhỏ) → patch trực tiếp + chạy lint/test theo Project Commands, bỏ qua analysis.md
 - **Normal** → chạy đủ analyze → implement → review → PR
 - **High-risk** → dừng, hỏi senior trước khi tiếp tục
 
@@ -76,25 +83,27 @@ Trước khi bắt đầu bất kỳ task nào, classify risk theo `docs/risk-cl
 **Input**: GitHub Issue + codebase  
 **Output**: `docs/tasks/[TASK-ID]/analysis.md` với 2-3 phương án + trade-off  
 **Gates**:
-1. Confirm tech stack / affected areas
-2. Chọn phương án (sau khi đọc analysis.md)
+1. Gate 1 — Xác nhận hiểu task + code map (dừng 1 lần). Unknown chỉ làm dừng sớm hơn nếu đánh dấu `blocking: true`
+2. Gate 2 — Chọn phương án qua `AskUserQuestion` (sau khi đọc phương án / `analysis-compare.html`)
 
 **Multi-agent pattern**: `task-reader` (haiku) → `code-scout` (haiku) → `planner` (sonnet) → orchestrator tổng hợp
 
-**Hard stop** — `dev:analyze` dừng sau khi ghi `analysis.md`. User tự trigger `/dev-implement` sau khi review.
+**Hard stop** — `/dev-analyze` dừng sau khi ghi `analysis.md`. User tự trigger `/dev-implement` sau khi review.
 
 ### 2.3 Implementation `/dev-implement`
 **Người dùng**: Dev  
 **Input**: `analysis.md` (phương án đã chọn)  
 **Output**: Code changes + `docs/tasks/[TASK-ID]/verification.md`  
-**Gates** (per file):
-1. Confirm implementation plan + file order
-2. Confirm sau mỗi file (không tự nhảy sang file tiếp theo)
-3. Bước 4 — Dev self-check
-4. Bước 5 — Verification Gate: diff review → AI generates self-test steps → user reports results → saves `verification.md`
+**Gate duy nhất trước khi code** — Bước 2: xác nhận plan (file sẽ sửa + thứ tự) **và** chọn mode Standard / TDD trong 1 lần `AskUserQuestion`.
+
+Sau đó:
+1. Bước 3 — Implement liền mạch, không dừng sau mỗi file. Chỉ dừng khi **blocked**, cần làm **ngoài plan**, hoặc gặp thay đổi **Ask First**
+2. Bước 4 — AI tự chạy lint + test bằng đúng lệnh trong Project Commands (`CLAUDE.md`), giữ lại output thực tế
+3. Bước 5 — Test thủ công chỉ cho các AC mà test tự động chưa cover. 0 bước thủ công → không chờ, đi tiếp
+4. Bước 6 — Ghi `verification.md` (output test/lint thực tế + kết quả test thủ công) rồi dừng
 5. **Harness Delta Check** — agent tự hỏi có friction nào không, ghi vào `docs/improvement-backlog.md` nếu có
 
-**Hard stop sau Bước 5** — user phải tự trigger `/dev-review`.
+**Hard stop sau Bước 6** — bước tiếp theo: `/dev-review` rồi `/dev-pr`.
 
 ### 2.4 Dev Review `/dev-review`
 **Người dùng**: Dev / Tech Lead  
@@ -133,6 +142,8 @@ Review 4 lens trong 1 lần chạy:
 - Address comments
 
 ### 3.3 QA (nếu cần)
+- `/qa-ut` — UT plan (単体テスト仕様書); AI chạy lệnh test trong Project Commands và điền sẵn pass/fail, human xác nhận + chạy TC thủ công
+- `/qa-it` — IT/E2E plan, chỉ chạy sau khi `/qa-ut` pass
 - `/qa-testplan` — tạo test plan từ spec (thường làm trước implement)
 - `/qa-regression` — regression checklist trước release lớn
 
@@ -234,7 +245,7 @@ Khi kết thúc project hoặc team member rời:
 | Skill | Gate | Loại |
 |-------|------|-------|
 | `/dev-analyze` | Chọn phương án | Decision |
-| `/dev-implement` | Confirm từng file | Safety |
+| `/dev-implement` | Xác nhận plan + mode (1 lần) | Safety |
 | `/dev-implement` | Verification + Harness Delta | Quality |
 | `/dev-review` | Scope + Verdict | Quality |
 | `/dev-pr` | AC coverage + Reviewer | Process |

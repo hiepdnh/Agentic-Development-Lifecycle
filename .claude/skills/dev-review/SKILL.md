@@ -17,6 +17,8 @@ description: >
 
 ### Bước 1 — Thu thập context (subagent)
 
+**Chạy kiểm tra tự động trước** — Project Commands trong `CLAUDE.md` (section `## Project Commands`) — dùng đúng lệnh test/lint ở đó, không tự đoán. Thiếu → hỏi user 1 lần và đề xuất ghi vào `CLAUDE.md`. Chạy lint + test; fail → ghi thành finding 🔴 Blocking kèm output thực tế.
+
 **Independent Harness Review (opt-in):**
 
 Nếu team có sẵn CLI/model khác ngoài harness đang chạy `/dev-review` này (ví dụ: code được implement bằng Claude Code nhưng máy có sẵn Codex CLI, Copilot CLI, hoặc OpenCode đã cấu hình) — khuyến nghị chạy review đó bằng công cụ **khác** thay vì cùng session/model đã implement, để giảm rủi ro "tự review chính mình" (reviewer blind-spot). Đây là gợi ý advisory, hoàn toàn opt-in — `/dev-review` không thể tự gọi CLI của vendor khác. Nếu chọn chạy cross-harness: thực hiện thủ công ở công cụ đó, sau đó quay lại ghi rõ harness nào đã review vào field `harness` của `review-log.md` (xem Bước 6). Nếu bỏ qua, tiếp tục review trong session hiện tại như bình thường.

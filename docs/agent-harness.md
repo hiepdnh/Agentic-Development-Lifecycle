@@ -82,7 +82,51 @@ Failure là feedback; không được sửa AC hoặc làm yếu test để tạ
 - Escalate sau hai giả thuyết khác nhau cùng thất bại trên một blocker, baseline fail không giải thích được, requirement conflict, hoặc hết iteration budget.
 - Reviewer chỉ đọc; reviewer không được sửa implementation hay tự waive finding.
 - Không push, merge, release hoặc thay đổi production nếu chưa được cấp quyền riêng.
+- **Rule of Two (R-11)**: autopilot từ chối chạy autonomous khi task đủ cả 3 — input không tin cậy, secret/PII, tác động ra ngoài. Phải loại bỏ 1 điều kiện (ví dụ: sandbox với `templates/settings.sandbox.json`, token read-only, tắt push/PR) hoặc chuyển manual lane; approval không mở khóa.
 - `agent-state.md`, `analysis.md`, `verification.md`, `review-log-R[N].md` là handoff context; không phụ thuộc chat history.
+- Evaluator (`autopilot-reviewer`, `autopilot-adversary`) và cả 12 agent được cài thành native subagent trong `.claude/agents/` với `tools: Read, Grep, Glob` — read-only được enforce bằng tools allowlist, không chỉ bằng prompt.
+
+### Ask First guard hook
+
+Prompt chỉ là lời khuyên; guard hook biến Ask First gate thành deterministic. `.claude/hooks/adlc-guard.js` (source: `bin/hooks/adlc-guard.js`) là Claude Code `PreToolUse` hook: khi tool call sửa sensitive path hoặc chạy lệnh tác động cao, hook trả `permissionDecision: "ask"` nên human luôn phải confirm — áp dụng cả trong manual lane, `/dev-autopilot` và bên trong subagent. Enforce Ask First #1, #4, #6, #11, #12 (`assets/ask-first-gates.md`).
+
+- **Rules**: `.claude/adlc-guard.json` — team sở hữu và review qua diff. `paths` = glob tương đối với project root (`{ "glob": "**/migrations/**", "gate": "..." }`), `commands` = regex (`{ "regex": "\\bterraform\\s+(apply|destroy)\\b", "gate": "..." }`). Không có file → dùng default trong hook.
+- **Kiểm tra rules**: `node .claude/hooks/adlc-guard.js --check`.
+- **Tắt cho 1 session**: `ADLC_GUARD=off`.
+- **Fail-open**: lỗi nội bộ của hook (config hỏng...) → hook im lặng, không khóa team khỏi repo; vì vậy chạy `--check` sau khi sửa rules.
+- **Đăng ký**: installer tự merge entry vào `.claude/settings.json`. Nếu `settings.json` không phải JSON hợp lệ, installer bỏ qua — thêm thủ công:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/adlc-guard.js\"" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Threat model (OWASP Agentic Top 10)
+
+| ASI | Rủi ro trong ADLC | Control hiện có |
+|---|---|---|
+| ASI01 Agent Goal Hijack | Issue/PR/file khách chứa chỉ dẫn độc hại | Rule of Two (R-11); objective/AC cố định trong `agent-state.md`, không lấy từ nội dung đọc được |
+| ASI02 Tool Misuse | Autopilot chạy lệnh ngoài envelope | "Lệnh được phép chạy" khai báo ở Bước 0; permission deny trong settings; Ask First guard hook (`.claude/hooks/adlc-guard.js`) trả `ask` cho path/lệnh nhạy cảm; sandbox template |
+| ASI03 Identity & Privilege Abuse | Agent dùng token quyền rộng | Token read-only khi có input không tin cậy; push/PR cần quyền riêng |
+| ASI04 Supply Chain | Skill/MCP/plugin chưa review | Ask First #12; `/sec-review` checklist ASI |
+| ASI05 Unexpected Code Execution | Lệnh shell sinh từ output LLM | `autoAllowBashIfSandboxed: false`; evaluator read-only |
+| ASI06 Memory & Context Poisoning | `agent-state.md` / audit bị ghi nội dung độc hại | State là file trong repo, review qua diff; không auto-load memory dùng chung |
+| ASI07 Inter-Agent Communication | Evaluator trả verdict tự do | JSON verdict theo schema (`agents/autopilot-*.md`); 2 evaluator mù với nhau; native subagent `.claude/agents/` với `tools: Read, Grep, Glob` |
+| ASI08 Cascading Failures | Loop khuếch đại lỗi | Iteration budget; escalate sau 2 giả thuyết fail |
+| ASI09 Human-Agent Trust | Human approve handoff mù | Evidence-based handoff: AC → command output; anti-sycophancy re-check |
+| ASI10 Rogue Agents | Agent hành động ngoài scope, không dừng được | `audit.md` append-only; worktree riêng; không push/merge khi chưa cấp quyền |
+
+**Sandbox profile**: `templates/settings.sandbox.json` bật Claude Code sandbox (network allowlist, chặn unsandboxed command) và deny đọc `.env`/secrets, `curl`/`wget`, `git push`. Merge vào `.claude/settings.local.json` của worktree chạy autopilot và chỉnh `allowedDomains` theo dự án. Sandbox chạy trên macOS, Linux và WSL2 (Windows native cần WSL2). Sandbox giảm rủi ro nhưng không phải ranh giới bảo mật tuyệt đối.
 
 ## Điều kiện hoàn tất
 

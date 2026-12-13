@@ -1,9 +1,11 @@
 # スプリントライフサイクル — エンドツーエンドガイド
 
 **フレームワーク**: Agentic Development Lifecycle
-**最終更新**: 2026-05-15
+**最終更新**: 2026-12-13
 
 > 📊 クイックダッシュボード: `/pm-dashboard` 実行 → `sprint-status.html` 生成（カンバン + ヘルステーブル + バックログ）
+
+> はじめての方は、まず **`docs/workflows/golden-path.ja.md`** をお読みください。各ロールが覚えるコマンドは 3〜4 個だけです。本ページはスプリントフローの詳細です。
 
 ---
 
@@ -65,9 +67,14 @@
 
 ## フェーズ 2: 開発
 
+### 2.0 前提条件: Project Commands
+プロジェクトの `CLAUDE.md` にある **`## Project Commands`** セクション（テスト / Lint / ビルド / ローカル起動）を記入してください。`/dev-implement`、`/dev-review`、`/dev-debug`、`/qa-ut`、`/qa-it` は**このコマンドをそのまま実行**し、推測しません。セクションがない場合、スキルが 1 回だけ確認し、チーム共通で使えるよう `CLAUDE.md` への追記を提案します。
+
+**Ask First ガード**: フック `.claude/hooks/adlc-guard.js`（ルール: `.claude/adlc-guard.json`）により、AI が機密性の高いファイル（マイグレーション、認証、`.env`、CI、インフラ、エージェント設定）を編集する前や、影響の大きいコマンド（force push、migrate、publish など）を実行する前に、必ず人間への確認が入ります。`/dev-autopilot` やサブエージェント内でも同様です。
+
 ### 2.1 リスク分類
 すべてのタスク開始前、`docs/risk-classifier.ja.md` に従ってリスク分類:
-- **Tiny** → 直接パッチ、`analysis.md` スキップ
+- **Tiny**（挙動を変えない: 文言、誤字、軽微な設定）→ 直接パッチ + Project Commands の Lint/テスト実行、`analysis.md` スキップ
 - **Normal** → analyze → implement → review → PR のフルフロー
 - **High-risk** → 停止、シニア確認後に続行
 
@@ -76,25 +83,27 @@
 **入力**: GitHub Issue + コードベース
 **出力**: 2-3 案 + トレードオフ付き `docs/tasks/[TASK-ID]/analysis.md`
 **ゲート**:
-1. 技術スタック / 影響範囲確認
-2. 案選択（`analysis.md` レビュー後）
+1. ゲート 1 — タスク理解 + コードマップの確認（1 回のみ停止）。不明点で先に停止するのは `blocking: true` の場合のみ
+2. ゲート 2 — `AskUserQuestion` で案を選択（各案 / `analysis-compare.html` 確認後）
 
 **マルチエージェントパターン**: `task-reader`（haiku）→ `code-scout`（haiku）→ `planner`（sonnet）→ オーケストレータが統合
 
-**ハードストップ** — `dev:analyze` は `analysis.md` 記録後に停止。ユーザーがレビュー後、手動で `/dev-implement` トリガー。
+**ハードストップ** — `/dev-analyze` は `analysis.md` 記録後に停止。ユーザーがレビュー後、手動で `/dev-implement` トリガー。
 
 ### 2.3 実装 `/dev-implement`
 **使用者**: 開発者
 **入力**: `analysis.md`（選択済案）
 **出力**: コード変更 + `docs/tasks/[TASK-ID]/verification.md`
-**ゲート**（ファイル単位）:
-1. 実装プラン + ファイル順序確認
-2. 各ファイル後に確認（次ファイルへ自動進行しない）
-3. ステップ 4 — 開発者セルフチェック
-4. ステップ 5 — 検証ゲート: 差分レビュー → AI がセルフテスト手順生成 → ユーザーが結果報告 → `verification.md` 保存
+**コーディング前の唯一のゲート** — ステップ 2: プラン（変更ファイル + 順序）の確認 **と** Standard / TDD モードの選択を 1 回の `AskUserQuestion` で行う。
+
+その後:
+1. ステップ 3 — ファイルごとに止まらず連続して実装。停止するのは **ブロック発生**、**プラン外の作業**が必要な場合、**Ask First** 対象の変更に当たった場合のみ
+2. ステップ 4 — AI が Project Commands（`CLAUDE.md`）のコマンドで Lint + テストを自ら実行し、実際の出力を保持
+3. ステップ 5 — 手動テストは自動テストでカバーされない AC のみ。手動手順が 0 件なら待たずに次へ
+4. ステップ 6 — `verification.md`（テスト/Lint の実出力 + 手動テスト結果）を記録して停止
 5. **ハーネスデルタチェック** — エージェントが摩擦の有無を確認、ある場合 `docs/improvement-backlog.md` に記録
 
-**ステップ 5 後ハードストップ** — ユーザーが `/dev-review` を手動トリガー。
+**ステップ 6 後ハードストップ** — 次のステップ: `/dev-review` → `/dev-pr`。
 
 ### 2.4 開発レビュー `/dev-review`
 **使用者**: 開発者 / テックリード
@@ -133,6 +142,8 @@
 - コメント対応
 
 ### 3.3 QA（必要に応じて）
+- `/qa-ut` — 単体テスト仕様書。AI が Project Commands のテストコマンドを実行して合否を事前記入し、人間が確認 + 手動テストケースを実施
+- `/qa-it` — 結合/E2E テスト計画。`/qa-ut` 合格後にのみ実施
 - `/qa-testplan` — 仕様からテストプラン作成（通常は実装前）
 - `/qa-regression` — 大型リリース前の回帰チェックリスト
 
@@ -234,7 +245,7 @@ Go-live 後、プロジェクトがサスティン / サポートフェーズへ
 | スキル | ゲート | 種別 |
 |-------|------|-------|
 | `/dev-analyze` | 案選択 | 判断 |
-| `/dev-implement` | 各ファイル確認 | 安全 |
+| `/dev-implement` | プラン + モード確認（1 回） | 安全 |
 | `/dev-implement` | 検証 + ハーネスデルタ | 品質 |
 | `/dev-review` | スコープ + 判定 | 品質 |
 | `/dev-pr` | AC カバレッジ + レビュアー | プロセス |

@@ -1,5 +1,9 @@
 ---
+name: task-reader
 model: haiku
+description: >
+  ADLC subagent. Read-only. Nhận nội dung issue, trả về structured JSON. Không đọc codebase. (Subagent (spawned by dev-analyze))
+tools: Read
 ---
 
 # Agent: task-reader

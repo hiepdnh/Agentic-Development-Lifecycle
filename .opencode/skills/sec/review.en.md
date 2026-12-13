@@ -36,6 +36,7 @@ description: >
 - Changes to CORS configuration
 - Changes to cryptographic implementation
 - Adding new external API integration
+- An agent/LLM meets all 3 Rule of Two (R-11) conditions, or adding/changing an MCP server, plugin, hook, or agent tool permissions
 
 ### ❌ NEVER DO
 - Implement custom encryption (use standard libraries)
@@ -53,7 +54,7 @@ description: >
 
 Spawn subagent to read the code diff:
 
-> "Read git diff and find: authentication logic, authorization checks, data storage, external API calls, input validation, cryptography usage. Return file:line for each finding."
+> "Read git diff and find: authentication logic, authorization checks, data storage, external API calls, input validation, cryptography usage, AI agent/LLM/MCP/prompt/hook config. Return file:line for each finding."
 
 ### Step 2 — Classify and Gate
 
@@ -108,6 +109,27 @@ question({
 })
 
 **Wait for confirmation.**
+
+---
+
+## OWASP Agentic Top 10 (ASI) Checklist
+
+Also run this table when the diff touches: AI/LLM features in the product, prompts/system prompts, MCP servers, hooks, skills, agent config, or agent tool permissions (`.claude/settings*.json`, `.mcp.json`, `AGENTS.md`). Source: OWASP Top 10 for Agentic Applications 2026.
+
+| # | Risk | How to check | Dangerous pattern |
+|---|------|-----------|-------------------|
+| ASI01 | Agent Goal Hijack | Does untrusted input (issues, web, client files, tool output) flow directly into prompts/instructions? | Concatenating `req.body`/web content into the system prompt; agent follows instructions found in documents it reads |
+| ASI02 | Tool Misuse and Exploitation | Which tools can the agent call? Are parameters validated/allowlisted? | `shell`/`http` tools accept free-form parameters; no domain/path restrictions |
+| ASI03 | Identity and Privilege Abuse | Whose credentials does the agent run with, and with what scope? | Admin token / full-scope PAT for the agent; tokens shared between agents |
+| ASI04 | Agentic Supply Chain Vulnerabilities | Where do new MCP servers, plugins, skills, models come from? Are versions pinned / reviewed? | Unpinned `npx some-mcp@latest`; skills/plugins installed from unreviewed sources |
+| ASI05 | Unexpected Code Execution (RCE) | Is LLM output passed to `eval`/exec or run in a shell outside a sandbox? | `exec(llmOutput)`, `autoAllowBash` outside a sandbox |
+| ASI06 | Memory & Context Poisoning | Does memory/RAG/vector store ingest data from untrusted sources? Is it separated per tenant? | Automatically writing web/user content into shared long-term memory |
+| ASI07 | Insecure Inter-Agent Communication | Are messages between agents authenticated and schema-validated? | Sub-agent returns free-form text that the parent agent executes as commands |
+| ASI08 | Cascading Failures | Can one step's error/hallucination be amplified across the agent chain? Is there a circuit breaker / iteration budget? | Unbounded loops; no validation between steps |
+| ASI09 | Human-Agent Trust Exploitation | Does the UI/output lead humans to approve blindly? Do risky actions clearly show diff/impact? | Bundling many actions into one approval; summaries that hide sensitive changes |
+| ASI10 | Rogue Agents | Are agent actions logged/audited, is there a kill switch, is scope limited? | Background agent with no audit log; no way to stop it or revoke its permissions |
+
+**Rule of Two (R-11)**: if a change makes a single agent meet all 3 — untrusted input + secrets/PII + external actions — classify it as **Ask First** (see `docs/risk-classifier.md` R-11).
 
 ---
 

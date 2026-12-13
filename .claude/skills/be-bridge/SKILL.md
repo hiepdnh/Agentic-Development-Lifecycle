@@ -72,11 +72,22 @@ Confirm để tôi tiếp tục?
 **Assumptions tôi tự hiểu** (cần confirm trước khi doc):
 - [...]
 
-| | Lựa chọn |
-|---|---------|
-| A | Có — gửi câu hỏi cho JP trước |
-| B | Không — tiếp tục với assumptions đã nêu |
-| C | Khác: ___ |
+```
+
+Rồi dùng `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Gửi câu hỏi làm rõ cho khách JP trước khi viết doc?",
+    header: "Hỏi JP",
+    multiSelect: false,
+    options: [
+      { label: "Gửi câu hỏi cho JP trước (Recommended)", description: "An toàn nhất khi còn điểm mơ hồ ảnh hưởng scope — chờ JP trả lời rồi mới viết doc" },
+      { label: "Tiếp tục với assumptions", description: "Nhanh hơn; assumptions được ghi rõ trong doc để JP xác nhận sau" }
+    ]
+  }]
+})
 ```
 
 **Chờ confirm.**

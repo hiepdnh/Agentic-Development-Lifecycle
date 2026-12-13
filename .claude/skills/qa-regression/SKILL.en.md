@@ -51,11 +51,22 @@ Subagent returns: file list + blast radius analysis.
 - 🟡 Should Test: [list areas]
 - 🟢 Smoke only: [list areas — skip if time is short]
 
-| | Options |
-|---|---------|
-| A | Confirm — create checklist with this scope |
-| B | Adjust scope — modify: ___ |
-| C | Other: ___ |
+```
+
+Then use `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Is the regression scope above OK?",
+    header: "Scope",
+    multiSelect: false,
+    options: [
+      { label: "Confirm scope (Recommended)", description: "Create the checklist per the Must/Should/Smoke areas above" },
+      { label: "Adjust scope", description: "I will edit the list of areas" }
+    ]
+  }]
+})
 ```
 
 **Wait for confirmation.**

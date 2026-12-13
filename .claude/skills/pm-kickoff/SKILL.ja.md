@@ -4,6 +4,8 @@ description: >
   新規グリーンフィールドプロジェクト立ち上げ: 技術スタック選定、フォルダ構造作成、CLAUDE.md カスタマイズ、文書構造と Sprint 0 チェックリスト初期化。
   トリガー: 「新規プロジェクト開始」「kickoff project」「グリーンフィールドプロジェクト」「プロジェクトを最初から設定」「JP 顧客向け新規プロジェクト」「新規フレームワーク初期化」
   「start new project」「new greenfield project」、または /pm-kickoff と入力時。
+metadata:
+  adlc-invocation: explicit
 ---
 
 # Skill: /pm-kickoff

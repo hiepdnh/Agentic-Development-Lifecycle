@@ -84,6 +84,7 @@ Nếu user chọn "Có" ở câu 4, spawn test-gen để generate test code từ
 
 ```
 Agent(
+  subagent_type: "test-gen",
   description: "Generate test code from approved test plan",
   prompt: "Write test code per agents/test-gen.md spec.\n\nNEW CODE:\n[Files đã implement — chỉ pass files mới/changed]\n\nAC LIST:\n[AC list từ test plan]\n\nTEST FRAMEWORK:\n[Jest/JUnit/pytest/...]\n\nEXISTING TEST EXAMPLES:\n[1-2 file test hiện có]",
   model: "sonnet"

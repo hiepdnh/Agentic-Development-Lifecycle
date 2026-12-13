@@ -5,6 +5,8 @@ description: >
   customize AGENTS.md, khởi tạo docs structure và sprint 0 checklist.
   Trigger khi: user nói "bắt đầu dự án mới", "kickoff project", "greenfield project",
   "setup dự án từ đầu", "project mới cho khách JP", "khởi tạo framework mới", hoặc gõ /pm:kickoff.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # /pm:kickoff

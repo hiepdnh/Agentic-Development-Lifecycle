@@ -5,6 +5,8 @@ description: >
   customize AGENTS.md, initialize docs structure and sprint 0 checklist.
   Triggers when: user says "start new project", "kickoff project", "greenfield project",
   "setup project from scratch", "new project for JP client", "initialize new framework", or types /pm:kickoff.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # /pm:kickoff

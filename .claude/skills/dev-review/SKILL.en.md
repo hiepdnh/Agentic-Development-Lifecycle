@@ -17,6 +17,8 @@ description: >
 
 ### Step 1 — Gather context (subagent)
 
+**Run automated checks first** — Project Commands in `CLAUDE.md` (section `## Project Commands`) — use exactly the test/lint commands there, do not guess. Missing → ask the user once and suggest recording them in `CLAUDE.md`. Run lint + test; failure → record it as a 🔴 Blocking finding with the actual output.
+
 **Independent Harness Review (opt-in):**
 
 If the team has another CLI/model configured besides the harness currently running `/dev-review` (e.g. code was implemented with Claude Code but Codex CLI, Copilot CLI, or OpenCode is also configured on the machine) — it is recommended to run that review with a **different** tool instead of the same session/model that implemented the code, to reduce "reviewing yourself" blind-spot risk. This is advisory, fully opt-in — `/dev-review` cannot invoke another vendor's CLI itself. If cross-harness review is chosen: run it manually in that other tool, then come back and record which harness performed the review in the `harness` field of `review-log.md` (see Step 6). If skipped, continue reviewing in the current session as usual.

@@ -50,6 +50,7 @@ Spawn a subagent to read:
 
 ```
 Agent(
+  subagent_type: "diff-reader",
   description: "Read git diff and map changes to AC coverage",
   prompt: "Read the git diff and spec, return AC coverage per agents/diff-reader.md spec.\n\nGIT DIFF:\n[git diff <BASE_BRANCH>..HEAD]\n\nBASE_BRANCH: <determined branch name>\n\nSPEC PATH: docs/tasks/[TASK-ID]/requirements.md\n\nBASELINE DOCS TO CHECK: [list relevant docs/screens/ and docs/api/ files]",
   model: "haiku"
@@ -112,6 +113,7 @@ If the PR already has review comments from a reviewer (re-review cycle), ask:
 
 ```
 Agent(
+  subagent_type: "pr-resolver",
   description: "pr-resolver: analyze review comments and propose fixes",
   prompt: "[per agents/pr-resolver.md input contract]\n\nPR NUMBER: [N]\nCOMMENTS: [paste from GitHub/GitLab]\nDIFF CONTEXT: [summarized git diff main..HEAD]",
   model: "sonnet"

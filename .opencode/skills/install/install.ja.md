@@ -5,6 +5,8 @@ description: >
   skills、agents、templates、workflows を .opencode/ ディレクトリにコピー。
   トリガー: 「フレームワークをインストール」「SDLC をセットアップ」「skills をセットアップ」
   「/install」、または新規プロジェクトへのフレームワーク導入が必要な時。
+metadata:
+  adlc-invocation: explicit
 ---
 
 # /install

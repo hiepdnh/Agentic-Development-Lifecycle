@@ -1,5 +1,9 @@
 ---
+name: diff-reader
 model: haiku
+description: >
+  ADLC subagent. Read-only. Đọc git diff + spec, map changes → AC coverage + docs impact. (Subagent (spawned by dev-pr, docs-update))
+tools: Read, Grep, Glob
 ---
 
 # Agent: diff-reader

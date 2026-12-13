@@ -1,221 +1,164 @@
 ---
 name: dev-implement
 description: >
-  Implement code after the option has been selected from /dev-analyze. File-by-file with a gate after each file.
-  Triggers when: user says "bắt đầu implement", "code theo plan đã chọn", "viết code cho task",
-  "start implementation", "implement feature", or types /dev-implement.
+  Implement code after the option has been selected from /dev-analyze: confirm the plan once, code continuously,
+  run the project's own test/lint automatically, and stop only when blocked or when hitting a sensitive change.
+  Triggers when: user says "start implementation", "code the chosen plan", "write code for the task",
+  "implement feature", "implement this task", or types /dev-implement.
 ---
 
 # Skill: /dev-implement
 **Role**: Developer  
-**Purpose**: Implement code after the option has been selected from /dev-analyze. File-by-file with a gate after each file.
+**Purpose**: Implement code according to the option selected in `/dev-analyze`. The human approves the plan **once** at the start and reports manual test results **once** at the end; in between, the skill codes on its own, runs the tests itself, and stops only when there is a real reason.
 
 ---
 
 ## Important: Run /dev-analyze first
 
 This skill requires `docs/tasks/[TASK-ID]/analysis.md` to exist.
-If it does not exist, run `/dev-analyze` first.
+If it does not exist, run `/dev-analyze` first. (A **tiny** task does not need this skill — `/dev-analyze` patches it directly.)
 
 ---
 
-## How to spawn subagents
+## Instructions
 
-Use the **Agent tool** to spawn subagents. Each subagent receives the minimum context needed — do not pass full conversation history.
+### Step 1 — Read input
 
----
+1. `docs/tasks/[TASK-ID]/analysis.md` — selected option, file list, technical decisions.
+2. `docs/tasks/[TASK-ID]/requirements.md` (if present) — Acceptance Criteria.
+3. **Project Commands** in the project's `CLAUDE.md` (section `## Project Commands`: test / lint / build).
+   - If this section is missing → ask for the test/lint commands in the Step 2 gate and suggest the user add them to `CLAUDE.md` so the whole team shares them.
+   - **Do not guess a test command** different from the one in `CLAUDE.md`.
 
-## Execution Guide
+### Step 2 — Gate: Confirm the plan (the only gate before coding)
 
-### Step 1 — Read the analysis doc
-
-Read `docs/tasks/[TASK-ID]/analysis.md`:
-- Selected option
-- List of files to change
-- Technical decisions confirmed
-
-### Step 1b — Gate: TDD Lane (opt-in)
-
-Before implementing, ask:
+Present the plan:
 
 ```
-## Implementation mode
+## I will implement [TASK-ID] using Option [X].
 
-| | Choice |
-|---|--------|
-| A | Standard — implement code first, test later (default) |
-| B | TDD — write tests first, code later (recommended for complex business logic) |
-```
-
-**If TDD (B) is selected**:
-1. For each business logic file: write (failing) tests first
-2. Gate: confirm test cases cover all ACs
-3. Implement code to make tests pass
-4. Report: "Tests: N passing / M failing" after each file
-
-**If Standard (A) is selected**: continue normally.
-
-**Wait for confirmation.**
-
-### Step 2 — Gate: Confirm implementation plan
-
-```
-## I will implement [TASK-ID] according to Option [X].
-
-**Files to change** (in order):
+**Files** (in order):
 1. `[file 1]` — [create/modify/delete] — [reason]
 2. `[file 2]` — [create/modify/delete] — [reason]
 
-**Implementation order**: [explain why this order — dependencies]
-
-**Pre-code setup**:
-- Branch: `feature/[TASK-ID]-[slug]`
-- DB migration needed: [yes/no]
-- New ENV variables: [list or "none"]
-
-| | Choice |
-|---|--------|
-| A | Start with `[file 1]` right away |
-| B | Adjust order — new order: ___ |
-| C | Other: ___ |
+**Order**: [why — dependencies]
+**Branch**: `feature/[TASK-ID]-[slug]`
+**Migration**: [yes/no] · **New ENV**: [list or "none"]
+**Automated checks**: test `[test command]` · lint `[lint command]`
 ```
 
-**Wait for confirmation.**
-
-### Step 3 — Implement each file
-
-For **each file**, in order:
-
-1. Read the current file (if modifying)
-2. Implement the change
-3. Short report
-
-**Report template after each file**:
+Then use `AskUserQuestion` (1 call, 2 questions):
 
 ```
-## File [N/Total]: `[path]` ✅
-
-**Changes**:
-- [Description of change 1]
-- [Description of change 2]
-
-**Tests**: [Inline / Needs separate file / N/A]
-
-| | Choice |
-|---|--------|
-| A | Continue with `[next file]` |
-| B | Stop — need to adjust: ___ |
-| C | Other: ___ |
+AskUserQuestion({
+  questions: [
+    {
+      question: "Start implementing [TASK-ID] with the plan above?",
+      header: "Plan",
+      multiSelect: false,
+      options: [
+        { label: "Start (Recommended)", description: "Code everything in the order above, run test/lint automatically, stop only when blocked" },
+        { label: "Adjust plan", description: "Change the order / add or remove files before coding" }
+      ]
+    },
+    {
+      question: "Implementation mode?",
+      header: "Mode",
+      multiSelect: false,
+      options: [
+        { label: "Standard", description: "Code first, write/update tests afterwards — default" },
+        { label: "TDD", description: "Write failing tests first for business logic, then code until they pass — recommended for complex logic" }
+      ]
+    }
+  ]
+})
 ```
 
-**Wait for confirmation before moving to the next file.**
+**Wait for confirm.** Do not modify any file before this confirmation.
 
-If code is not as expected (missing dependency, unexpected state, conflict with existing code):
+### Step 3 — Implement continuously
 
-```
-## ⚠️ Blocked at `[path]`
-
-**Issue**: [Specific description]
-
-| | Choice |
-|---|--------|
-| A | [Solution A] |
-| B | [Solution B] |
-| C | Other: ___ |
-```
-
-**Do not decide on your own — always ask when blocked.**
-
-### Step 4 — Gate: Post-implementation checklist
-
-After all files are done:
+Code file by file in the approved order, **without stopping between files**. After each file, print 1 progress line:
 
 ```
-## Implementation complete — [TASK-ID]
-
-**Files changed**: [N files]
-**Migration to run**: [yes/no — command if yes]
-**ENV to add**: [list or "none"]
-
-**Dev self-check** (verify before handing to user for testing):
-- [ ] No hardcoded values (URLs, credentials, magic numbers)
-- [ ] Error cases are handled
-- [ ] Input validated at system boundary (API endpoint / form)
-- [ ] No sensitive data logged (password, token, PII)
-- [ ] DB migration reversible (if applicable)
+✅ [N/Total] `[path]` — [1-line summary of the change]
 ```
 
-**Wait for confirmation that dev self-check is done.**
+If **TDD** was chosen: for each business-logic file, write the test first → run the test command (it must fail for the right reason) → code → run again until it passes.
 
-### Step 5 — Verification Gate: Diff Review + Self-Test
+**Stop and ask (AskUserQuestion, 2–3 options) only when:**
+- **Blocked** — missing dependency, state not as expected, conflict with existing code.
+- **Plan deviation** — need to modify/create a file outside the approved list.
+- **Ask First** — hitting a sensitive change listed in `assets/ask-first-gates.md` (auth, data-losing migration, breaking API, PII, agent permissions…).
 
-After the dev confirms Step 4, spawn a subagent to analyze the diff:
+Do not decide on your own in these 3 cases.
 
-> "Read `git diff main..HEAD` (or the current branch diff). Return:
-> 1. **Impact summary**: what changed, which modules are affected, potential edge cases
-> 2. **Self-test steps**: 3-7 specific test steps based on the actual changes (not generic templates).
->    Each step: clear action, clear expected result.
->    Priority: happy path → edge case → error case.
-> READ only, do not modify anything."
+### Step 4 — Self-check (no human needed)
 
-Present the results:
+1. Run **lint** and **test** with exactly the commands in Project Commands. Keep the actual output (command + pass/fail counts).
+2. If something fails because of the code just written → fix it and re-run (max 2 rounds). Still failing → stop, report the error + 2–3 ways forward (AskUserQuestion).
+3. Go through the checklist yourself, recording results with evidence (file:line or "N/A"):
+   - No hardcoded values (URLs, credentials, magic numbers)
+   - Error cases are handled
+   - Input validated at the system boundary (API endpoint / form)
+   - No logging of sensitive data (password, token, PII)
+   - DB migration is reversible (if any)
+
+### Step 5 — Verification: manual tests + record results
+
+Spawn a subagent to read the diff (READ ONLY, no edits):
+
+> "Read the `git diff` of the current branch. Return: (1) impact summary — affected modules, edge cases;
+> (2) map each AC → the file:line that covers it; (3) 0–5 MANUAL test steps only for what automated tests
+> do not cover (action + expected result). If automated tests already cover all ACs, return 0 steps."
+
+Present:
 
 ```
 ## Verification — [TASK-ID]
 
-### Diff Summary
-**Files changed**: [list]
-**Impact**: [which modules are affected, what risks]
-**ACs covered by code**:
-- ✅ AC-001: [covered at file:line]
+**Automated tests**: `[command]` → [N pass / M fail] · Lint: [pass/fail]
+**Checklist**: [5 items, each ✅ + evidence or N/A]
+
+**AC coverage**:
+- ✅ AC-001: [file:line + covering test]
 - ⚠️ AC-002: [needs manual verification]
 
-### Self-Test Steps
+**Manual tests to run** (if any):
 | # | Action | Expected Result |
 |---|--------|----------------|
-| T-01 | [Specific test step] | [Expected result] |
-| T-02 | [Specific test step] | [Expected result] |
-| T-03 | [Edge case] | [Expected result] |
-| ... | | |
-
-Please execute the test steps above and report results:
-- Each test: PASS / FAIL / SKIP (+ note if FAIL)
+| T-01 | [...] | [...] |
 ```
 
-**Wait for user to report test results.**
+- **There are manual test steps** → **Wait for human to report results.** (PASS / FAIL / SKIP per step).
+- **No manual steps** (automated tests cover all ACs) → no need to wait, continue to Step 6.
 
-After receiving results, create `docs/tasks/[TASK-ID]/verification.md` using template `templates/verification.en.md`.
+### Step 6 — Write verification.md and stop
 
-Fill in:
-- **Frontmatter**: `taskId`, `verifiedBy` (user name), `signOffStatus` (Pending → update to Pass/Fail after user reports results)
-- **AC Results table**: from diff-reader AC coverage — each AC row with test method and result
-- **Automated Tests section**: paste actual test output (command + pass/fail counts + coverage %)
-- **Manual Test Steps table**: T-01...T-N from the Self-Test Steps table above with actual results filled in
-- **Issues Found**: any FAIL results → describe with severity
-- **Sign-off**: check dev self-review box; date = today JST
+Create `docs/tasks/[TASK-ID]/verification.md` from `templates/verification.md`:
+- **Frontmatter**: `taskId`, `verifiedBy`, `signOffStatus` (Pass if both automated and manual tests pass, otherwise Fail)
+- **Automated Tests**: paste the **actual output** from Step 4 (command + pass/fail counts + coverage if available)
+- **AC table**: test method + result
+- **Manual Test Steps**: T-01…T-N with the results reported by the human (or "Not needed — automated tests cover all ACs")
+- **Issues Found**: each FAIL + severity
+- **Sign-off**: Step 4 checklist; date = today JST
 
 ```
-## Verification complete ✓
+## Implementation complete ✓ — [TASK-ID]
 
 `docs/tasks/[TASK-ID]/verification.md` has been saved.
 
-**STOP HERE.**
-
-Next steps (in order):
-1. `/sec-review` — security review before creating PR
-2. `/dev-pr` — create PR (will automatically read verification.md)
+**STOP HERE.** Next steps:
+1. `/dev-review` — review code + architecture + security (replaces running /arch-review + /sec-review separately)
+2. `/dev-pr` — create the PR (reads verification.md automatically)
 ```
 
-**Do not automatically run sec-review or dev-pr.**
+**Do not automatically run `/dev-review` or `/dev-pr`.**
 
 ### Harness Delta Check
 
-Before finishing, ask yourself:
-- Was any gate unclear — forcing you to guess the behavior?
-- Is any template missing an important field?
-- Is there a recurring issue from a previous task?
-
-If yes → add an entry to `docs/improvement-backlog.md` immediately (no human confirmation needed):
+Before finishing, ask yourself: was any gate unclear so you had to guess? Is a template missing a field? Is this a recurring issue from a previous task?
+If yes → add an entry to `docs/improvement-backlog.md` (no confirmation needed):
 ```
 | IB-XXX | dev-implement / [TASK-ID] | [friction description] | [proposed fix] | open |
 ```
@@ -224,9 +167,8 @@ If yes → add an entry to `docs/improvement-backlog.md` immediately (no human c
 
 ## Rules
 
-- Implement one file at a time — do not jump ahead
-- Do not refactor code outside the task scope
-- Do not add features outside the defined ACs
-- Migrations can cause data loss → **always ask for confirmation** before creating them
-- If any sensitive changes are discovered → stop, refer to `assets/ask-first-gates.md`
-- If an unrelated bug is found → note it, create a separate issue, do not fix it immediately
+- Implement in exactly the order and scope of the approved plan — no refactoring or features beyond the ACs
+- Test/lint commands come from Project Commands in `CLAUDE.md` — do not invent other commands
+- A migration that may lose data → always stop and ask before creating it
+- Sensitive changes → stop per `assets/ask-first-gates.md`
+- Unrelated bug discovered → note it, create a separate issue, do not fix it in this task

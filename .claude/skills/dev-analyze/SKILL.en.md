@@ -48,6 +48,7 @@ Use the **Agent tool** to spawn each subagent. Prompts must be self-contained �
 Example spawning task-reader:
 ```
 Agent(
+  subagent_type: "task-reader",
   description: "Parse GitHub issue into structured JSON",
   prompt: "Read this issue and return structured JSON per agents/task-reader.md spec.\n\nISSUE CONTENT:\n[paste issue content here]",
   model: "haiku"
@@ -57,6 +58,7 @@ Agent(
 Example spawning code-scout:
 ```
 Agent(
+  subagent_type: "code-scout",
   description: "Find relevant files for auth task",
   prompt: "Find files relevant to this task. Return JSON per agents/code-scout.md spec.\n\nTASK SUMMARY: [summary]\nTECH STACK: [stack]\nAFFECTED AREAS: [areas]",
   model: "haiku"
@@ -66,6 +68,7 @@ Agent(
 Example spawning planner:
 ```
 Agent(
+  subagent_type: "planner",
   description: "Synthesize task + code map into implementation options",
   prompt: "Create 2-3 implementation options per agents/planner.md spec.\n\nTASK: [task-reader JSON]\nCODE MAP: [code-scout JSON]\nCONSTRAINTS: [from Gate 1]",
   model: "sonnet"
@@ -89,7 +92,7 @@ Before spawning any subagent, classify risk according to `docs/risk-classifier.m
 **Reason**: [1 sentence]
 ```
 
-- **Tiny lane** → skip this entire skill, patch directly
+- **Tiny lane** (text fix, typo, small config, 1 file, no behavior change) → **patch directly, do not ask**: fix → run lint/test per Project Commands in `CLAUDE.md` (if present) → report the diff in 3–5 lines. Do not spawn subagents, do not create `analysis.md`. End the skill.
 - **High-risk lane** → stop immediately, show `⚠️ Ask First Gate`, wait for senior confirmation before continuing
 - **Normal lane** → continue to Step 1 below
 
@@ -101,68 +104,76 @@ Spawn subagent with the following task:
 > - business_goal (why this is needed)
 > - acceptance_criteria (list)
 > - technical_hints (if present in the issue)
-> - unknowns (what is not yet clear)
-> 
+> - unknowns (what is not yet clear) — mark `blocking: true` if the scope cannot be determined without that information
+>
 > Issue content: [paste issue content]"
 
 The subagent receives ONLY the issue content, not the codebase context.
 
-### Step 2 — Gate 1: Confirm task understanding
+### Step 2 — Stop only if there is a blocking unknown
 
-```
-## I read task [TASK-ID] and understand the following:
-
-**Goal**: [business goal]
-**Type**: [Feature/Bug/Refactor]
-**Acceptance Criteria**:
-  - AC-001: [...]
-  - AC-002: [...]
-
-**Unclear points**:
-  - [?] [Unclear point 1]
-  - [?] [Unclear point 2]
-
-Before I scan the codebase, please confirm:
-
-| # | Question | Options |
-|---|---------|---------|
-| 1 | Do I understand the goal correctly? | A: Yes / B: No — correct it: ___ / C: Other: ___ |
-| 2 | Are there any constraints not mentioned in the issue? | A: No / B: Yes — constraint: ___ / C: Other: ___ |
-| 3 | Are there any screen/API docs I should read first? | A: Not needed / B: Yes — link/path: ___ / C: Other: ___ |
-```
-
-**Wait for confirmation.**
+- There is an unknown with `blocking: true` → ask immediately with `AskUserQuestion` (1 question per unknown, 2–3 concrete options). **Wait for answers** before scanning the codebase.
+- None → go straight to Step 3 (do not stop).
 
 ### Step 3 — Spawn Subagent: code-scout
 
-After receiving confirmation, spawn subagent with the following task:
+Spawn subagent with the following task:
 > "Search the codebase for files/modules related to: [task summary].
 > Return:
 > - file_path:line_number for each relevant point
 > - Short description of why that file is relevant
 > - Current patterns/conventions to follow
-> 
+>
 > READ only, do not modify anything."
 
 The subagent receives the task summary + file patterns to search, not the full conversation history.
 
-### Step 4 — Gate 2: Confirm code map
+### Step 4 — Gate 1: Confirm task understanding + code map (once)
+
+Present together:
 
 ```
-## I found the following relevant files:
+## [TASK-ID] — my understanding
 
+**Goal**: [business goal] · **Type**: [Feature/Bug/Refactor]
+**Acceptance Criteria**:
+  - AC-001: [...]
+  - AC-002: [...]
+**Unclear points (non-blocking)**: [list or "none"]
+
+**Relevant files**:
 | File | Line | Why relevant |
 |------|------|--------------|
 | [path] | [N] | [...] |
 
-**Current conventions**:
-- [Pattern 1]
-- [Pattern 2]
+**Conventions to follow**: [pattern 1], [pattern 2]
+```
 
-| # | Question | Options |
-|---|---------|---------|
-| 1 | Did I miss any important files? | A: No / B: Yes — file: ___ / C: Other: ___ |
-| 2 | Are there any modules to AVOID touching in this task? | A: No / B: Yes — module: ___ / C: Other: ___ |
+Then use `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [
+    {
+      question: "Is the task understanding and code scope above correct?",
+      header: "Task scope",
+      multiSelect: false,
+      options: [
+        { label: "Correct, propose options", description: "Continue to propose 2-3 options" },
+        { label: "Incorrect / missing", description: "I will correct the goal, ACs, missed files or constraints" }
+      ]
+    },
+    {
+      question: "Are there any modules to AVOID touching in this task?",
+      header: "Avoid",
+      multiSelect: false,
+      options: [
+        { label: "No", description: "Any file in the code map may be touched" },
+        { label: "Yes", description: "I will list the modules to avoid" }
+      ]
+    }
+  ]
+})
 ```
 
 **Wait for confirmation.**
@@ -174,7 +185,7 @@ Spawn subagent with:
 > - Task: [summary]
 > - AC: [list]
 > - Relevant files: [file map]
-> - Constraints: [from Gate 1]
+> - Constraints: [from Step 2 and Gate 1]
 > 
 > Propose 2-3 implementation options with trade-offs.
 > Each option includes: name, description, files to change, estimate, pros/cons."
@@ -210,7 +221,9 @@ These stubs give the human richer context when selecting an option in Step 6.
 
 ---
 
-### Step 6 — Gate 3: Present options (MOST IMPORTANT)
+### Step 6 — Gate 2: Choose an option (MOST IMPORTANT)
+
+Generate `analysis-compare.html` (Step 6.5) first, then present:
 
 ```
 ## I have [N] implementation options:
@@ -233,22 +246,26 @@ These stubs give the human richer context when selecting an option in Step 6.
 ---
 **My recommendation**: Option [X] because [specific reason].
 
-Before you choose, I need to ask:
-
-| # | Question | Options |
-|---|---------|---------|
-| 1 | [Question about constraints affecting the choice] | _(fill in)_ |
-| 2 | Priority: speed vs maintainability? | A: Prioritize delivery speed / B: Prioritize maintainability / C: Balance both / D: Other: ___ |
-
-**Which option would you like to choose?**
-
-| | Choice |
-|---|--------|
-| A | Option A |
-| B | Option B |
-| C | Option C |
-| D | Other: ___ |
 ```
+
+Then use `AskUserQuestion` — the recommended option goes first, tagged "(Recommended)", description = main trade-off:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Which option for [TASK-ID]?",
+    header: "Option",
+    multiSelect: false,
+    options: [
+      { label: "A: [Name] (Recommended)", description: "[effort] · [main pro] · [main con]" },
+      { label: "B: [Name]", description: "[effort] · [main pro] · [main con]" },
+      { label: "C: [Name]", description: "[effort] · [main pro] · [main con]" }
+    ]
+  }]
+})
+```
+
+If the choice depends on an unknown constraint (deadline, speed vs maintainability priority), add a 2nd question to the **same call** — do not split it into a separate gate.
 
 **Wait for human to select an option.**
 

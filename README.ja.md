@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
-> **Claude Code & OpenCode 向け 32 スキル** — AI 支援でソフトウェアを開発するチームのために、SDLC 全フェーズをカバーします。
+> **Claude Code & OpenCode 向け 35 スキル** — AI 支援でソフトウェアを開発するチームのために、SDLC 全フェーズをカバーします。
 
 ---
 
@@ -57,7 +57,7 @@ npx agentic-development-lifecycle --update --yes --lang ja
 npx agentic-development-lifecycle --yes --codex --lang ja
 ```
 
-Creates 34 project-local skills in `.agents/skills/` and updates only the ADLC managed section in `AGENTS.md`. Codex installs one language at a time.
+`.agents/skills/` にプロジェクトローカルのスキルを 34 個生成し、`AGENTS.md` の ADLC 管理セクションのみを更新します。Codex は一度に 1 言語のみインストールします。
 
 ### OpenCode
 
@@ -71,7 +71,17 @@ npx agentic-development-lifecycle --yes --opencode --lang ja
 npx agentic-development-lifecycle --yes --opencode --lang ja
 ```
 
-インストールされるもの: スキルディレクトリ + `agents/` + `templates/` + `docs/workflows/`
+インストールされるもの（全プラットフォーム）: スキルディレクトリ + `templates/` + `docs/workflows/` + プロジェクトコンテキストファイル（`CLAUDE.md` / `AGENTS.md` など。フレームワーク保守者向けセクションは除去済み）。
+
+Claude Code のみ、さらに以下をインストール:
+- `agents/`（契約）。同時に `.claude/agents/` にネイティブサブエージェントとしてインストール（`tools:` 許可リストにより読み取り専用）
+- [Ask First ガード](#ask-first-ガード): フック `.claude/hooks/adlc-guard.js`、チーム管理のルール `.claude/adlc-guard.json`、`.claude/settings.json` に登録（マージ方式。既存設定は保持）
+
+> `.claude/agents/`・ガードフックのインストールと保守者向けセクションの除去を行うのは npx インストーラ（`bin/install.js`）のみです。`setup.sh`・`setup.ps1`・`/install` スキルは行いません — npx を推奨します。
+
+### インストール後: Project Commands を記入
+
+インストールされた `CLAUDE.md` を開き、**Project Commands** 表（test / lint / build / ローカル実行）を記入してください。`/dev-implement`・`/dev-review`・`/dev-debug`・`/qa-ut`・`/qa-it` は推測せずこのコマンドをそのまま実行します。空欄の場合はスキルが質問します。その後、自分のロールの[ゴールデンパス](docs/workflows/golden-path.ja.md)を読んでください。
 
 ### 言語フラグ `--lang`
 
@@ -125,7 +135,7 @@ npx agentic-development-lifecycle --yes --lite
 | コマンド | 機能 | 入力 → 出力 |
 |---------|------|-------------|
 | `/dev-analyze` | タスク → トレードオフ付き 2-3 実装オプション | Issue + コードベース → `analysis.md` |
-| `/dev-implement` | ヒューマンゲート + 検証 + ハーネスデルタチェック付きでファイル単位に実装 | `analysis.md` → コード → `verification.md` |
+| `/dev-implement` | 計画を 1 回確認（計画 + Standard/TDD モード）した後、連続して実装。Project Commands の lint/test を自ら実行し実際の出力を記録 | `analysis.md` → コード → `verification.md` |
 | `/dev-review` | 実装後の総合レビュー: コード品質 + アーキテクチャ + セキュリティを 1 回で | 差分 + `analysis.md` → レビューレポート → 承認 / 変更依頼 |
 | `/dev-pr` | PR ディスクリプション生成 | コード差分 → PR ディスクリプション |
 | `/dev-debug` | 構造化デバッグ: 再現 → 局所化 → 修正 | バグレポート → 修正 |
@@ -218,13 +228,30 @@ JPバリアントには顧客向けフィールド (`顧客名`、`プロジェ�
 | `test-gen` | `/qa-testplan` | sonnet | oracle | テストケース生成 |
 | `doc-updater` | `/docs-update` | sonnet | oracle | ベースライン文書更新 |
 | `pr-resolver` | `/dev-pr` | sonnet | oracle | レビューコメント分析 → 修正案 |
+| `api-designer` | `/dev-analyze` | haiku | — | 選択した案の API 契約ドラフト |
+| `screen-designer` | `/dev-analyze` | haiku | — | 選択した案の画面仕様ドラフト |
+| `autopilot-reviewer` | `/dev-autopilot` | sonnet | oracle | 評価者 A → JSON 判定 |
+| `autopilot-adversary` | `/dev-autopilot` | sonnet | oracle | 評価者 B（ブラインド・反証役）→ JSON 判定 |
+
+Claude Code では 12 エージェントすべてが `.claude/agents/` にインストールされ、`subagent_type` で呼び出されます。frontmatter の `tools:` 許可リスト（`Read, Grep, Glob`。`task-reader` のみ `Read`）が読み取り専用を強制します — ファイルを書くのは呼び出し元のスキルで、ヒューマンゲートの後です。
 
 ### ヒューマンゲート
 
 すべてのスキルには少なくとも 1 つのヒューマンゲートがあります — スキルはオプションを提示し、**判断を待ってから** 次に進みます。自動実行はありません。
 
-- **Claude Code**: `AskUserQuestion` ツール
+- **Claude Code**: `AskUserQuestion` ツール（複数選択ゲートで Markdown の選択肢表は使わない）
 - **OpenCode**: `question` ツール
+
+ゲートは判断が必要な箇所にのみ置き、全ステップには置きません。例: `/dev-implement` は 1 回だけ確認（計画 + Standard/TDD モード）し、その後ファイルごとに進捗を 1 行ずつ出しながら進めます。停止するのはブロック時・計画からの逸脱時・Ask First 対象の変更時のみです。
+
+### Ask First ガード
+
+Claude Code には `PreToolUse` フック（`.claude/hooks/adlc-guard.js`）がインストールされ、以下の前に必ず人間の確認を求めます（`/dev-autopilot` やサブエージェント内でも同様）:
+
+- マイグレーション、認証コード、`.env`、CI 設定、IaC、エージェント設定の編集
+- force push、DB マイグレーション実行、破壊的 SQL、`terraform apply` / `kubectl apply`、パッケージ公開、`curl`/`wget` によるアップロード
+
+ルールは `.claude/adlc-guard.json` にあり、チームが管理・編集します。検証: `node .claude/hooks/adlc-guard.js --check`、1 セッションだけ無効化: `ADLC_GUARD=off`。フック自身のエラー時は素通り（fail open）するため、設定が壊れてもチームが締め出されることはありません。
 
 ### 典型的なワークフロー
 
@@ -249,9 +276,10 @@ JPバリアントには顧客向けフィールド (`顧客名`、`プロジェ�
 /dev-analyze → [analysis.md をレビュー] → /dev-implement → /dev-review → /dev-pr
 ```
 
-> **`/dev-analyze`** は最初にリスクを分類（tiny / normal / high-risk）し、`analysis.md` を書いた後に停止します。レビュー後、`/dev-implement` を手動でトリガーしてください。
-> **`/dev-implement`** は `verification.md`（差分レビュー + セルフテスト結果）の作成後に停止し、ハーネスデルタチェックを促します。その後 `/dev-review` をトリガー — 3 レンズレポート（コード品質、アーキテクチャ、セキュリティ）。承認後、`/dev-pr` をトリガー。
+> **`/dev-analyze`** は最初にリスクを分類（tiny / normal / high-risk）します。tiny（挙動の変更なし）→ 直接パッチして lint/test を実行。それ以外は 2 回停止します: 理解内容 + コードマップの確認で 1 回、案の選択で 1 回。不明点はブロックする場合のみ停止します。出力: `analysis.md`。
+> **`/dev-implement`** は計画を 1 回確認した後に連続して実装し、lint/test を自ら実行して実際の出力を `verification.md` に貼り付けます。手動テストを依頼するのは自動テストでカバーできない部分のみです。その後 `/dev-review`（コード品質、アーキテクチャ、セキュリティ）、承認後に `/dev-pr`。
 
+まずここから — ロールごとに 3〜4 コマンド: [`docs/workflows/golden-path.ja.md`](docs/workflows/golden-path.ja.md)
 ステップバイステップ詳細: [`docs/workflows/sprint-lifecycle.ja.md`](docs/workflows/sprint-lifecycle.ja.md)
 誰がどのスキルを使うか: [`docs/workflows/role-guide.ja.md`](docs/workflows/role-guide.ja.md)
 
@@ -306,12 +334,13 @@ docs/
 ```
 .claude/skills/      # Claude Code Agent Skills、スキルごとに 1 フォルダ + SKILL.md（VN/EN/JP の 3 バリアント、canonical source）
 .opencode/skills/    # OpenCode スキルファイル（自動トリガー、VN/EN/JP の 3 バリアント）
-agents/              # 8 サブエージェント定義
+agents/              # 12 読み取り専用サブエージェント定義（.claude/agents/ にインストール、Claude Code のみ）
 docs/
   workflows/         # スプリントライフサイクル、ロールガイド、フローチャート
   decisions/         # ADR テンプレート
 templates/           # 全スキルが参照するスケルトンテンプレート
 bin/install.js       # インタラクティブインストーラ（@clack/prompts）— --opencode | --codex | --lang サポート
+bin/hooks/           # adlc-guard.js — Ask First ガード（PreToolUse フック）
 setup.ps1            # PowerShell インストーラ（Claude Code）
 setup.sh             # Bash インストーラ（Claude Code）
 ```
@@ -320,7 +349,7 @@ setup.sh             # Bash インストーラ（Claude Code）
 
 ## 開発
 
-このリポジトリは **フレームワーク本体** です。「製品」は両プラットフォーム向けのスキルファイルです — `.claude/skills/` と `.opencode/skills/`（各 32 ファイル × 3 言語）。
+このリポジトリは **フレームワーク本体** です。「製品」は両プラットフォーム向けのスキルファイルです — `.claude/skills/` と `.opencode/skills/`（各 35 スキル × 3 言語 = 105 ファイル）。
 
 ### スキルトリガーテスト
 

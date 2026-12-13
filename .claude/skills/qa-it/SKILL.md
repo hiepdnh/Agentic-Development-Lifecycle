@@ -35,6 +35,7 @@ description: >
 2. `docs/tasks/[TASK-ID]/analysis.md` — phương án đã chọn, API/Screen affected
 3. `docs/tasks/[TASK-ID]/test-plan-ut.md` — scope đã test ở UT, tránh duplicate
 4. Screen/API docs liên quan (nếu có `## Screen Design Stub` hoặc `## API Design Stub` trong analysis.md)
+5. Project Commands trong `CLAUDE.md` (section `## Project Commands`) — dùng đúng lệnh test/lint ở đó, không tự đoán. Thiếu → hỏi user 1 lần và đề xuất ghi vào `CLAUDE.md`. Lệnh E2E (nếu có) cũng lấy từ đây.
 
 ### Bước 2 — Gate: Xác nhận scope IT
 

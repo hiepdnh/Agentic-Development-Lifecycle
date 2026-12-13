@@ -40,7 +40,7 @@ flowchart TD
         RISK["🔵 Risk Classifier\ndocs/risk-classifier.md"]
         ANALYZE["/dev-analyze 🌐\nDev"]
         IMPLEMENT["/dev-implement\nDev"]
-        VERIFY["✅ Verification Gate\nUser reports test results"]
+        VERIFY["✅ Verification\nAI chạy lint + test · manual chỉ cho AC chưa cover"]
         HARNESS["📝 Harness Delta\ndocs/improvement-backlog.md"]
         DEBUG["/dev-debug\nDev"]
         DEVREVIEW["/dev-review\nDev · Tech Lead"]
@@ -97,7 +97,7 @@ flowchart TD
 
     %% Issues → Dev
     ISSUES --> RISK
-    RISK -->|"tiny: patch direct"| PR
+    RISK -->|"tiny: patch direct + lint/test"| PR
     RISK -->|"high-risk: stop + senior confirm"| ANALYZE
     RISK -->|"normal lane"| ANALYZE
     ANALYZE -->|"analysis.md — hard stop"| IMPLEMENT
@@ -107,7 +107,7 @@ flowchart TD
     DEBUG --> IMPLEMENT
 
     %% Verification
-    IMPLEMENT -->|"diff + self-test steps"| VERIFY
+    IMPLEMENT -->|"lint/test output + manual steps nếu cần"| VERIFY
     VERIFY -->|"verification.md"| HARNESS
     HARNESS -->|"hard stop"| DEVREVIEW
 
@@ -164,7 +164,7 @@ Legacy codebase → /ba-reverse → docs/baseline/codebase-overview.md
 ```
 Issue → Risk Classifier (tiny/normal/high-risk)
     [normal] → /dev-analyze → [review analysis.md]
-                    → /dev-implement → [report test results → verification.md]
+                    → /dev-implement → [xác nhận plan 1 lần → code liền mạch → AI chạy lint/test → verification.md]
                     → [harness delta check]
                     → /dev-review → /dev-pr → /docs-update
                          ↕ (bug)
@@ -204,8 +204,8 @@ Planning          Dev decisions
 | `/ba-user-story` | `/ba-spec` đã done |
 | `/pm-breakdown` | `/ba-user-story` hoặc User Stories đã có |
 | `/dev-analyze` | Risk Classifier đã chạy (xem `docs/risk-classifier.md`) + Issue/task rõ ràng (AC defined) |
-| `/dev-implement` | `docs/tasks/[ID]/analysis.md` đã tồn tại |
-| `/dev-review` | `/dev-implement` Bước 5 done + `verification.md` saved + Harness Delta check done |
+| `/dev-implement` | `docs/tasks/[ID]/analysis.md` đã tồn tại + Project Commands (test/lint) trong `CLAUDE.md` |
+| `/dev-review` | `/dev-implement` Bước 6 done + `verification.md` saved + Harness Delta check done |
 | `/dev-pr` | `/dev-review` Approve + không có blocking issues |
 | `/docs-update` | PR đã merge |
 | `/qa-regression` | Tất cả PR của sprint đã merge |

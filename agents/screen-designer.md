@@ -1,5 +1,9 @@
 ---
+name: screen-designer
 model: haiku
+description: >
+  ADLC subagent. Read-only. Tạo screen design stub từ planner output. Không implement, không sửa code. (Subagent (spawned by dev-analyze, Bước 5.5))
+tools: Read, Grep, Glob
 ---
 
 # Agent: screen-designer

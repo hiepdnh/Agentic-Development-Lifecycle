@@ -5,6 +5,8 @@ description: >
   Does not use shell, only Glob/Read/Write tools.
   Triggers when: user says "install framework", "install skill pack", "setup ADL framework",
   "copy commands into project", or types /install.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # Skill: /install

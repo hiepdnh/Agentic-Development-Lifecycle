@@ -1,5 +1,9 @@
 ---
+name: autopilot-reviewer
 model: sonnet
+description: >
+  ADLC subagent. Evaluate one autonomous iteration against its AC, risk lane, diff, and validation evidence. Never edit files, run destructive commands, or waive findings. (Read-only evaluator spawned by /dev-autopilot (Evaluator A))
+tools: Read, Grep, Glob
 ---
 
 # Agent: autopilot-reviewer

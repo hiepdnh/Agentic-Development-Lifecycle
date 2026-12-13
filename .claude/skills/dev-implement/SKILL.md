@@ -1,221 +1,164 @@
 ---
 name: dev-implement
 description: >
-  Implement code sau khi phương án đã chọn từ /dev-analyze. File-by-file với gate sau mỗi file.
+  Implement code sau khi phương án đã chọn từ /dev-analyze: xác nhận plan 1 lần, code liền mạch,
+  tự chạy test/lint của dự án, chỉ dừng khi blocked hoặc gặp thay đổi nhạy cảm.
   Trigger khi: user nói "bắt đầu implement", "code theo plan đã chọn", "viết code cho task",
   "start implementation", "implement feature", hoặc gõ /dev-implement.
 ---
 
 # Skill: /dev-implement
 **Role**: Developer  
-**Mục đích**: Implement code sau khi phương án đã chọn từ /dev-analyze. File-by-file với gate sau mỗi file.
+**Mục đích**: Implement code theo phương án đã chọn ở `/dev-analyze`. Human duyệt plan **1 lần** ở đầu và báo kết quả test thủ công **1 lần** ở cuối; ở giữa skill tự code, tự chạy test, và chỉ dừng khi có lý do thật.
 
 ---
 
 ## Quan trọng: Chạy /dev-analyze trước
 
 Skill này yêu cầu `docs/tasks/[TASK-ID]/analysis.md` đã tồn tại.
-Nếu chưa có → chạy `/dev-analyze` trước.
-
----
-
-## Cách spawn subagent
-
-Dùng **Agent tool** để spawn subagent. Mỗi subagent nhận context tối thiểu cần thiết — không pass full conversation history.
+Nếu chưa có → chạy `/dev-analyze` trước. (Task **tiny** không cần skill này — `/dev-analyze` patch trực tiếp.)
 
 ---
 
 ## Hướng dẫn thực hiện
 
-### Bước 1 — Đọc analysis doc
+### Bước 1 — Đọc input
 
-Đọc `docs/tasks/[TASK-ID]/analysis.md`:
-- Phương án đã chọn
-- Danh sách files cần thay đổi
-- Quyết định kỹ thuật đã confirm
+1. `docs/tasks/[TASK-ID]/analysis.md` — phương án đã chọn, danh sách files, quyết định kỹ thuật.
+2. `docs/tasks/[TASK-ID]/requirements.md` (nếu có) — Acceptance Criteria.
+3. **Project Commands** trong `CLAUDE.md` của dự án (section `## Project Commands`: test / lint / build).
+   - Nếu thiếu section này → hỏi lệnh test/lint trong gate Bước 2 và đề xuất user thêm vào `CLAUDE.md` để cả team dùng chung.
+   - **Không tự đoán lệnh test** khác với lệnh trong `CLAUDE.md`.
 
-### Bước 1b — Gate: TDD Lane (opt-in)
+### Bước 2 — Gate: Xác nhận plan (gate duy nhất trước khi code)
 
-Trước khi implement, hỏi:
-
-```
-## Mode implement
-
-| | Lựa chọn |
-|---|---------|
-| A | Standard — implement code trước, test sau (mặc định) |
-| B | TDD — viết test trước, code sau (recommend cho business logic phức tạp) |
-```
-
-**Nếu chọn TDD (B)**:
-1. Với mỗi file business logic: viết test (failing) trước
-2. Gate: confirm test cases cover đủ ACs
-3. Implement code cho test pass
-4. Báo cáo: "Tests: N passing / M failing" sau mỗi file
-
-**Nếu chọn Standard (A)**: tiếp tục bình thường.
-
-**Chờ confirm.**
-
-### Bước 2 — Gate: Xác nhận implementation plan
+Trình bày plan:
 
 ```
 ## Tôi sẽ implement [TASK-ID] theo Phương án [X].
 
-**Files cần thay đổi** (theo thứ tự):
+**Files** (theo thứ tự):
 1. `[file 1]` — [create/modify/delete] — [lý do]
 2. `[file 2]` — [create/modify/delete] — [lý do]
 
-**Thứ tự implement**: [giải thích tại sao thứ tự này — dependencies]
-
-**Setup trước khi code**:
-- Branch: `feature/[TASK-ID]-[slug]`
-- DB migration cần tạo: [yes/no]
-- ENV variables mới: [list hoặc "none"]
-
-| | Lựa chọn |
-|---|---------|
-| A | Bắt đầu với `[file 1]` ngay |
-| B | Điều chỉnh thứ tự — thứ tự mới: ___ |
-| C | Khác: ___ |
+**Thứ tự**: [vì sao — dependencies]
+**Branch**: `feature/[TASK-ID]-[slug]`
+**Migration**: [yes/no] · **ENV mới**: [list hoặc "none"]
+**Kiểm tra tự động**: test `[lệnh test]` · lint `[lệnh lint]`
 ```
 
-**Chờ confirm.**
-
-### Bước 3 — Implement từng file
-
-Với **mỗi file**, theo thứ tự:
-
-1. Đọc file hiện tại (nếu modify)
-2. Implement thay đổi
-3. Report ngắn
-
-**Template báo cáo sau mỗi file**:
+Sau đó dùng `AskUserQuestion` (1 lần gọi, 2 câu hỏi):
 
 ```
-## File [N/Total]: `[path]` ✅
-
-**Thay đổi**:
-- [Mô tả thay đổi 1]
-- [Mô tả thay đổi 2]
-
-**Tests**: [Viết inline / Cần viết riêng / N/A]
-
-| | Lựa chọn |
-|---|---------|
-| A | Tiếp tục `[file tiếp theo]` |
-| B | Dừng lại — cần điều chỉnh: ___ |
-| C | Khác: ___ |
+AskUserQuestion({
+  questions: [
+    {
+      question: "Bắt đầu implement [TASK-ID] theo plan trên?",
+      header: "Plan",
+      multiSelect: false,
+      options: [
+        { label: "Bắt đầu (Recommended)", description: "Code toàn bộ theo thứ tự trên, tự chạy test/lint, chỉ dừng khi blocked" },
+        { label: "Điều chỉnh plan", description: "Đổi thứ tự / thêm-bớt file trước khi code" }
+      ]
+    },
+    {
+      question: "Cách implement?",
+      header: "Mode",
+      multiSelect: false,
+      options: [
+        { label: "Standard", description: "Code trước, viết/cập nhật test sau — mặc định" },
+        { label: "TDD", description: "Viết test failing trước cho business logic, rồi code cho pass — nên dùng khi logic phức tạp" }
+      ]
+    }
+  ]
+})
 ```
 
-**Chờ confirm trước khi sang file tiếp theo.**
+**Chờ confirm.** Không sửa file nào trước khi có confirm này.
 
-Nếu gặp code không như expected (missing dependency, unexpected state, conflict với existing code):
+### Bước 3 — Implement liền mạch
 
-```
-## ⚠️ Blocked tại `[path]`
-
-**Vấn đề**: [Mô tả cụ thể]
-
-| | Lựa chọn |
-|---|---------|
-| A | [Hướng giải quyết A] |
-| B | [Hướng giải quyết B] |
-| C | Khác: ___ |
-```
-
-**Không tự quyết định — luôn hỏi khi blocked.**
-
-### Bước 4 — Gate: Post-implementation checklist
-
-Sau khi tất cả files xong:
+Code lần lượt theo thứ tự đã duyệt, **không dừng giữa các file**. Sau mỗi file, in 1 dòng tiến độ:
 
 ```
-## Implementation hoàn tất — [TASK-ID]
-
-**Files đã thay đổi**: [N files]
-**Migration cần chạy**: [yes/no — lệnh nếu yes]
-**ENV cần thêm**: [list hoặc "none"]
-
-**Dev self-check** (tự verify trước khi đưa cho user test):
-- [ ] Không hardcode values (URL, credentials, magic numbers)
-- [ ] Error cases được handle
-- [ ] Input validated tại system boundary (API endpoint / form)
-- [ ] Không log sensitive data (password, token, PII)
-- [ ] DB migration reversible (nếu có)
+✅ [N/Total] `[path]` — [tóm tắt thay đổi 1 dòng]
 ```
 
-**Chờ confirm dev self-check xong.**
+Nếu chọn **TDD**: với mỗi file business logic, viết test trước → chạy lệnh test (phải fail đúng lý do) → code → chạy lại cho pass.
 
-### Bước 5 — Verification Gate: Diff Review + Self-Test
+**Chỉ dừng và hỏi (AskUserQuestion, 2–3 phương án) khi:**
+- **Blocked** — missing dependency, state không như expected, conflict với code hiện có.
+- **Lệch plan** — cần sửa/tạo file ngoài danh sách đã duyệt.
+- **Ask First** — gặp thay đổi nhạy cảm trong `assets/ask-first-gates.md` (auth, migration mất data, breaking API, PII, quyền agent…).
 
-Sau khi dev confirm Bước 4, spawn subagent để phân tích diff:
+Không tự quyết định trong 3 trường hợp trên.
 
-> "Đọc `git diff main..HEAD` (hoặc diff của branch hiện tại). Trả về:
-> 1. **Impact summary**: những gì thay đổi, module nào bị ảnh hưởng, edge cases tiềm ẩn
-> 2. **Self-test steps**: 3-7 test steps cụ thể dựa trên thay đổi thực tế (không phải template chung).
->    Mỗi step: action rõ ràng, expected result rõ ràng.
->    Ưu tiên: happy path → edge case → error case.
-> CHỈ đọc, không sửa gì."
+### Bước 4 — Tự kiểm tra (không cần human)
 
-Trình bày kết quả:
+1. Chạy **lint** và **test** bằng đúng lệnh trong Project Commands. Lưu lại output thực tế (lệnh + số pass/fail).
+2. Nếu fail do code vừa viết → tự sửa và chạy lại (tối đa 2 vòng). Vẫn fail → dừng, báo lỗi + 2–3 hướng xử lý (AskUserQuestion).
+3. Tự rà checklist, ghi kết quả kèm bằng chứng (file:line hoặc "N/A"):
+   - Không hardcode values (URL, credentials, magic numbers)
+   - Error cases được handle
+   - Input validated tại system boundary (API endpoint / form)
+   - Không log sensitive data (password, token, PII)
+   - DB migration reversible (nếu có)
+
+### Bước 5 — Verification: test thủ công + ghi kết quả
+
+Spawn subagent đọc diff (CHỈ đọc, không sửa):
+
+> "Đọc `git diff` của branch hiện tại. Trả về: (1) impact summary — module bị ảnh hưởng, edge cases;
+> (2) map mỗi AC → file:line cover nó; (3) 0–5 bước test THỦ CÔNG chỉ cho những gì test tự động
+> chưa cover (action + expected result). Nếu test tự động đã cover đủ AC, trả về 0 bước."
+
+Trình bày:
 
 ```
 ## Verification — [TASK-ID]
 
-### Diff Summary
-**Files thay đổi**: [list]
-**Impact**: [module nào bị ảnh hưởng, risk gì]
-**ACs được cover bởi code**:
-- ✅ AC-001: [covered tại file:line]
+**Test tự động**: `[lệnh]` → [N pass / M fail] · Lint: [pass/fail]
+**Checklist**: [5 mục, mỗi mục ✅ + bằng chứng hoặc N/A]
+
+**AC coverage**:
+- ✅ AC-001: [file:line + test cover]
 - ⚠️ AC-002: [cần verify thủ công]
 
-### Self-Test Steps
+**Test thủ công cần làm** (nếu có):
 | # | Action | Expected Result |
 |---|--------|----------------|
-| T-01 | [Bước test cụ thể] | [Kết quả mong đợi] |
-| T-02 | [Bước test cụ thể] | [Kết quả mong đợi] |
-| T-03 | [Edge case] | [Kết quả mong đợi] |
-| ... | | |
-
-Hãy thực hiện các bước test trên và báo cáo kết quả:
-- Mỗi test: PASS / FAIL / SKIP (+ ghi chú nếu FAIL)
+| T-01 | [...] | [...] |
 ```
 
-**Chờ user báo cáo kết quả test.**
+- **Có bước test thủ công** → **Chờ human báo kết quả** (PASS / FAIL / SKIP từng bước).
+- **Không có bước thủ công** (test tự động cover đủ AC) → không cần chờ, đi tiếp Bước 6.
 
-Sau khi nhận kết quả test, tạo `docs/tasks/[TASK-ID]/verification.md` dùng template `templates/verification.md`.
+### Bước 6 — Ghi verification.md và dừng
 
-Điền vào:
-- **Frontmatter**: `taskId`, `verifiedBy` (tên user), `signOffStatus` (Pending → cập nhật thành Pass/Fail sau khi user report)
-- **Bảng kết quả AC**: từ kết quả subagent — mỗi AC ghi method test và kết quả
-- **Automated Tests**: paste output test thực tế (lệnh + số pass/fail + coverage %)
-- **Manual Test Steps**: T-01...T-N từ bảng Self-Test ở trên với kết quả thực tế điền vào
-- **Issues Found**: các kết quả FAIL → mô tả với severity
-- **Sign-off**: tick box dev self-review; ngày = hôm nay JST
+Tạo `docs/tasks/[TASK-ID]/verification.md` theo `templates/verification.md`:
+- **Frontmatter**: `taskId`, `verifiedBy`, `signOffStatus` (Pass nếu test tự động + thủ công đều pass, ngược lại Fail)
+- **Automated Tests**: paste **output thực tế** từ Bước 4 (lệnh + số pass/fail + coverage nếu có)
+- **Bảng AC**: method test + kết quả
+- **Manual Test Steps**: T-01…T-N với kết quả human báo (hoặc "Không cần — test tự động cover đủ AC")
+- **Issues Found**: các FAIL + severity
+- **Sign-off**: checklist Bước 4; ngày = hôm nay JST
 
 ```
-## Verification hoàn tất ✓
+## Implementation hoàn tất ✓ — [TASK-ID]
 
 `docs/tasks/[TASK-ID]/verification.md` đã được lưu.
 
-**DỪNG TẠI ĐÂY.**
-
-Bước tiếp theo (theo thứ tự):
-1. `/sec-review` — security review trước khi tạo PR
-2. `/dev-pr` — tạo PR (sẽ tự đọc verification.md)
+**DỪNG TẠI ĐÂY.** Bước tiếp theo:
+1. `/dev-review` — review code + kiến trúc + security (thay cho /arch-review + /sec-review riêng lẻ)
+2. `/dev-pr` — tạo PR (tự đọc verification.md)
 ```
 
-**Không tự động chạy sec-review hay dev-pr.**
+**Không tự động chạy `/dev-review` hay `/dev-pr`.**
 
 ### Harness Delta Check
 
-Trước khi kết thúc, tự hỏi:
-- Có gate nào không rõ → phải đoán hành vi?
-- Có template thiếu field quan trọng?
-- Có vấn đề nào lặp lại từ task trước?
-
-Nếu có → thêm entry vào `docs/improvement-backlog.md` ngay (không cần confirm human):
+Trước khi kết thúc, tự hỏi: gate nào không rõ phải đoán? template thiếu field? vấn đề lặp lại từ task trước?
+Nếu có → thêm entry vào `docs/improvement-backlog.md` (không cần confirm):
 ```
 | IB-XXX | dev-implement / [TASK-ID] | [mô tả friction] | [proposed fix] | open |
 ```
@@ -224,9 +167,8 @@ Nếu có → thêm entry vào `docs/improvement-backlog.md` ngay (không cần 
 
 ## Quy tắc
 
-- Implement từng file một — không jump ahead
-- Không refactor code ngoài scope task
-- Không thêm feature ngoài AC đã định nghĩa
-- Migration có thể mất data → **luôn hỏi confirm** trước khi tạo
-- Nếu phát hiện bất kỳ thay đổi nhạy cảm nào → dừng, xem `assets/ask-first-gates.md`
-- Nếu phát hiện bug không liên quan → note lại, tạo issue riêng, không fix ngay
+- Implement theo đúng thứ tự và phạm vi plan đã duyệt — không refactor hay thêm feature ngoài AC
+- Lệnh test/lint lấy từ Project Commands trong `CLAUDE.md` — không tự chế lệnh khác
+- Migration có thể mất data → luôn dừng hỏi trước khi tạo
+- Thay đổi nhạy cảm → dừng theo `assets/ask-first-gates.md`
+- Phát hiện bug không liên quan → ghi lại, tạo issue riêng, không fix trong task này

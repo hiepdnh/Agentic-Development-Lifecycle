@@ -34,6 +34,7 @@ description: >
 2. `docs/tasks/[TASK-ID]/analysis.md` — 選択した方式、影響を受ける API / 画面
 3. `docs/tasks/[TASK-ID]/test-plan-ut.md` — UT でテスト済みのスコープ（重複を避ける）
 4. 関連する画面 / API ドキュメント（analysis.md に `## Screen Design Stub` または `## API Design Stub` がある場合）
+5. `CLAUDE.md` の Project Commands（`## Project Commands` セクション）— 記載された test/lint コマンドをそのまま使用し、推測しない。未記載 → ユーザーに 1 回だけ確認し、`CLAUDE.md` への追記を提案。E2E コマンド（あれば）もここから取得する。
 
 ### Step 2 — ゲート: IT スコープ確認
 

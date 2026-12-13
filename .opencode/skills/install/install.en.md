@@ -5,6 +5,8 @@ description: >
   Copy skills, agents, templates, workflows to the .opencode/ directory.
   Trigger when: user says "install framework", "set up SDLC", "setup skills",
   "/install", or needs to bootstrap the framework for a new project.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # /install

@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
-> **32 skills cho Claude Code & OpenCode** — phủ toàn bộ SDLC cho team phát triển phần mềm với AI.
+> **35 skills cho Claude Code & OpenCode** — phủ toàn bộ SDLC cho team phát triển phần mềm với AI.
 
 ---
 
@@ -54,7 +54,7 @@ npx agentic-development-lifecycle --update --yes
 npx agentic-development-lifecycle --yes --codex
 ```
 
-Tao 34 Codex skills trong `.agents/skills/` va them managed section ADLC vao `AGENTS.md` ma khong ghi de huong dan cua project. Codex mac dinh tieng Viet; dung `--lang en` hoac `--lang ja` de cai mot ngon ngu khac.
+Tạo 35 Codex skill trong `.agents/skills/` và thêm managed section ADLC vào `AGENTS.md` mà không ghi đè hướng dẫn của project. Codex mặc định tiếng Việt; dùng `--lang en` hoặc `--lang ja` để cài một ngôn ngữ khác.
 
 ### OpenCode
 
@@ -68,7 +68,17 @@ npx agentic-development-lifecycle --yes --opencode
 npx agentic-development-lifecycle --yes --opencode
 ```
 
-**Cài gì**: thư mục skills + `agents/` + `templates/` + `docs/workflows/`
+**Cài gì** (mọi nền tảng): thư mục skills + `templates/` + `docs/workflows/` + file project context (`CLAUDE.md` / `AGENTS.md` / …, đã bỏ phần dành cho người bảo trì framework).
+
+Riêng Claude Code có thêm:
+- `agents/` (contract), đồng thời cài thành subagent thật trong `.claude/agents/` (read-only nhờ allowlist `tools:`)
+- [Ask First guard](#ask-first-guard): hook `.claude/hooks/adlc-guard.js`, luật `.claude/adlc-guard.json` (team tự quản), đăng ký trong `.claude/settings.json` (merge, giữ nguyên cấu hình cũ)
+
+> Chỉ installer npx (`bin/install.js`) mới cài `.claude/agents/`, guard hook và bỏ phần bảo trì khỏi CLAUDE.md. `setup.sh`, `setup.ps1` và skill `/install` không làm việc này — nên dùng npx.
+
+### Sau khi cài: điền Project Commands
+
+Mở `CLAUDE.md` vừa cài, điền bảng **Project Commands** (test / lint / build / chạy local). `/dev-implement`, `/dev-review`, `/dev-debug`, `/qa-ut`, `/qa-it` chạy đúng các lệnh này thay vì tự đoán; để trống thì skill sẽ hỏi. Sau đó đọc [lối đi chuẩn](docs/workflows/golden-path.md) cho vai trò của bạn.
 
 ### Developer Lite (cài tối giản)
 
@@ -113,7 +123,7 @@ Cài 8 skill: `/dev-analyze` `/dev-implement` `/dev-review` `/dev-pr` `/dev-debu
 | Command | Chức năng | Input → Output |
 |---------|-----------|----------------|
 | `/dev-analyze` | Task → 2-3 phương án implement với trade-off | Issue + codebase → `analysis.md` |
-| `/dev-implement` | Implement file-by-file với human gate + verification + harness delta | `analysis.md` → Code → `verification.md` |
+| `/dev-implement` | Xác nhận plan 1 lần (plan + chế độ Standard/TDD), rồi code liền mạch; tự chạy lint/test theo Project Commands và ghi output thật | `analysis.md` → Code → `verification.md` |
 | `/dev-review` | Review toàn diện sau implement: code quality + architecture + security trong 1 lần | Diff + `analysis.md` → Review report → Approve / Request Changes |
 | `/dev-pr` | Tạo PR description | Code diff → PR description |
 | `/dev-debug` | Debug có cấu trúc: reproduce → localize → fix | Bug report → Fix |
@@ -206,13 +216,30 @@ Task nặng spawn subagent nhẹ để giữ context sạch:
 | `test-gen` | `/qa-testplan` | sonnet | oracle | Tạo test cases |
 | `doc-updater` | `/docs-update` | sonnet | oracle | Cập nhật baseline docs |
 | `pr-resolver` | `/dev-pr` | sonnet | oracle | Phân tích review comments → fixes |
+| `api-designer` | `/dev-analyze` | haiku | — | Phác thảo API contract cho phương án đã chọn |
+| `screen-designer` | `/dev-analyze` | haiku | — | Phác thảo screen spec cho phương án đã chọn |
+| `autopilot-reviewer` | `/dev-autopilot` | sonnet | oracle | Evaluator A → JSON verdict |
+| `autopilot-adversary` | `/dev-autopilot` | sonnet | oracle | Evaluator B (mù, phản biện) → JSON verdict |
+
+Trong Claude Code, cả 12 agent được cài vào `.claude/agents/` và được gọi bằng `subagent_type`. Allowlist `tools:` trong frontmatter (`Read, Grep, Glob`; riêng `task-reader`: `Read`) là thứ ép chúng read-only — skill gọi agent mới là bên ghi file, sau human gate.
 
 ### Human Gates
 
 Mọi skill đều có ít nhất 1 human gate — skill trình bày lựa chọn và **chờ quyết định của bạn** trước khi tiếp tục. Không tự động thực hiện.
 
-- **Claude Code**: `AskUserQuestion` tool
+- **Claude Code**: `AskUserQuestion` tool (gate nhiều lựa chọn không dùng bảng markdown)
 - **OpenCode**: `question` tool
+
+Gate đặt ở chỗ cần quyết định, không phải ở mọi bước. Ví dụ: `/dev-implement` hỏi 1 lần (plan + chế độ Standard/TDD), sau đó làm lần lượt từng file, mỗi file 1 dòng tiến độ; chỉ dừng khi bị chặn, lệch plan hoặc gặp thay đổi Ask First.
+
+### Ask First guard
+
+Claude Code được cài hook `PreToolUse` (`.claude/hooks/adlc-guard.js`) bắt buộc hỏi người — kể cả trong `/dev-autopilot` và subagent — trước khi:
+
+- sửa migration, code auth, `.env`, cấu hình CI, IaC hoặc cấu hình agent
+- force push, chạy DB migrate, SQL phá dữ liệu, `terraform apply` / `kubectl apply`, publish package, upload dữ liệu bằng `curl`/`wget`
+
+Luật nằm ở `.claude/adlc-guard.json` — team tự quản và chỉnh. Kiểm tra cấu hình: `node .claude/hooks/adlc-guard.js --check`; tắt tạm cho 1 phiên: `ADLC_GUARD=off`. Hook tự lỗi thì bỏ qua (fail open), nên cấu hình hỏng không khoá được team.
 
 ### Workflow điển hình
 
@@ -237,9 +264,10 @@ Mọi skill đều có ít nhất 1 human gate — skill trình bày lựa chọ
 /dev-analyze → [review analysis.md] → /dev-implement → /dev-review → /dev-pr
 ```
 
-> **`/dev-analyze`** phân loại risk trước (tiny / normal / high-risk), sau đó dừng sau khi ghi `analysis.md`. Review xong mới trigger `/dev-implement` thủ công.  
-> **`/dev-implement`** dừng sau khi ghi `verification.md` (diff review + kết quả self-test) và nhắc Harness Delta check. Sau đó trigger `/dev-review` — review 3 lens (code quality, architecture, security). Sau khi Approve mới trigger `/dev-pr`.
+> **`/dev-analyze`** phân loại risk trước (tiny / normal / high-risk). Tiny (không đổi hành vi) → patch trực tiếp rồi chạy lint/test. Còn lại dừng 2 lần: 1 lần xác nhận hiểu task + code map, 1 lần chọn phương án; điểm chưa rõ chỉ làm dừng khi thật sự chặn. Output: `analysis.md`.  
+> **`/dev-implement`** xác nhận plan 1 lần, code liền mạch, tự chạy lint/test và dán output thật vào `verification.md`; chỉ nhờ bạn test tay phần test tự động không phủ được. Sau đó `/dev-review` (code quality, architecture, security) và, khi Approve, `/dev-pr`.
 
+Bắt đầu từ đây — mỗi vai trò 3–4 lệnh: [`docs/workflows/golden-path.md`](docs/workflows/golden-path.md)  
 Xem chi tiết từng bước tại [`docs/workflows/sprint-lifecycle.md`](docs/workflows/sprint-lifecycle.md)  
 Ai dùng skill nào: [`docs/workflows/role-guide.md`](docs/workflows/role-guide.md)
 
@@ -283,14 +311,15 @@ Tối ưu cho các team outsource/consulting có giao tiếp với client:
 ## Cấu trúc dự án
 
 ```
-.claude/skills/      # 32 Claude Code Agent Skills, mỗi skill 1 folder với SKILL.md (canonical source)
-.opencode/skills/    # 32 OpenCode skill files (auto-trigger)
-agents/              # 8 subagent definitions
+.claude/skills/      # 35 Claude Code Agent Skills, mỗi skill 1 folder với SKILL.md (canonical source)
+.opencode/skills/    # 35 OpenCode skill files (auto-trigger)
+agents/              # 12 subagent read-only (cài vào .claude/agents/, chỉ Claude Code)
 docs/
   workflows/         # Sprint lifecycle, role guide, flowchart
   decisions/         # ADR templates
 templates/           # Skeleton templates
 bin/install.js       # Installer tương tác (@clack/prompts) — hỗ trợ --opencode | --codex
+bin/hooks/           # adlc-guard.js — Ask First guard (hook PreToolUse)
 setup.ps1            # PowerShell installer (Claude Code)
 setup.sh             # Bash installer (Claude Code)
 ```
@@ -299,7 +328,7 @@ setup.sh             # Bash installer (Claude Code)
 
 ## Phát triển
 
-Repo này là framework source. "Sản phẩm" là skill files cho cả hai nền tảng — `.claude/skills/` và `.opencode/skills/` (mỗi bên 32 files).
+Repo này là framework source. "Sản phẩm" là skill files cho cả hai nền tảng — `.claude/skills/` và `.opencode/skills/` (mỗi bên 35 skill × 3 ngôn ngữ = 105 files).
 
 ### Test skill triggering
 

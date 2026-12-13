@@ -8,12 +8,13 @@ Framework hỗ trợ toàn bộ SDLC cho mọi role. Dùng được cho bất k�
 
 ---
 
+<!-- ADLC:FRAMEWORK-DEV:BEGIN — this part is for framework maintainers; bin/install.js removes it from installed copies -->
 ## Developing This Framework
 
 This repo IS the framework source. Two hand-maintained skill trees serve as canonical sources:
 
 - `.claude/skills/` — Claude Code **Agent Skills** (35 skills × 3 langs = 105 `SKILL*.md` files). Each skill is a flat folder `.claude/skills/<role-command>/` holding `SKILL.md` (VN) + `SKILL.en.md` + `SKILL.ja.md`. Skills **auto-trigger** from their `description` frontmatter and can also be invoked explicitly as `/role-command` (e.g. `/ba-spec`).
-- `.opencode/skills/` — OpenCode hand port (102 files) with `task()` / `question()` syntax, nested `<role>/<name>.md`, invoked as `role:command`.
+- `.opencode/skills/` — OpenCode hand port (35 skills × 3 langs = 105 files) with `task()` / `question()` syntax, nested `<role>/<name>.md`, invoked as `role:command`.
 
 Cursor, Antigravity, Codex CLI, and Copilot CLI targets are **generated at install time** from these sources — no separate hand-maintained tree:
 
@@ -89,6 +90,8 @@ npx agentic-development-lifecycle --yes --lang vi
 npx agentic-development-lifecycle --yes --lang all
 ```
 
+**Invocation policy**: `/dev-autopilot`, `/install`, `/pm-kickoff` declare `metadata: { adlc-invocation: explicit }` (spec-conformant). The installer injects `disable-model-invocation: true` (Claude Code) or `agents/openai.yaml` → `policy.allow_implicit_invocation: false` (Codex/Copilot), so these never auto-trigger — users type the command. Never put host-specific keys directly in canonical `SKILL*.md` (lint L007 rejects them).
+
 Mutually-exclusive platform flags: pass only one of `--opencode`, `--cursor`, `--antigravity`, `--codex`, `--copilot`. Default (no flag) is Claude Code. Codex and Copilot CLI both default to `--lang vi` and require a single language (`vi`, `en`, or `ja`) — both read the same folder-per-skill `.claude/skills/` source and fan out per language the same way.
 
 Developer Lite minimal install (Claude Code only — 8 dev/sec/arch/docs skills, no PM/BA/QA/Ops):
@@ -99,6 +102,10 @@ npx agentic-development-lifecycle --yes --lite --lang en
 ```
 
 `--lite` cannot combine with `--opencode/--cursor/--antigravity`. Skips `docs/workflows/`, `risk-classifier.md`, `analysis/`, `improvement-backlog.md`, and uses `bin/CLAUDE.lite.md` as the CLAUDE.md source.
+
+**What only `bin/install.js` does** (npx path; `setup.sh` / `setup.ps1` / the `/install` skill do not):
+- Claude Code target (incl. `--lite`): copies `agents/*.md` to `.claude/agents/` as native subagents, installs the Ask First guard (`bin/hooks/adlc-guard.js` → `.claude/hooks/adlc-guard.js`, default rules → `.claude/adlc-guard.json` only if missing, hook merged idempotently into `.claude/settings.json` by `bin/guard-settings.js`).
+- Every target: `bin/claude-md.js` strips the region between `<!-- ADLC:FRAMEWORK-DEV:BEGIN ... -->` and `<!-- ADLC:FRAMEWORK-DEV:END -->` from the installed CLAUDE.md. Keep maintainer-only content inside those markers; everything outside is what user projects receive.
 
 ### Test installation
 
@@ -154,10 +161,12 @@ npm run eval:lint            # Tier 1 static lint: stubs, stale/dead refs, human
 npm run eval:lint:install    # + installer matrix (platform × --lang): what users actually receive
 npm test                     # validate + eval:lint:install (same as CI)
 npm run eval:trigger -- --dry-run   # Tier 2 trigger eval (live model, costs tokens): positives + negatives + confusables, pass^k
+npm run eval:behavior -- --dry-run  # Tier 3 behavior eval (live model, ~$3/run): runs core skills end-to-end on a fixture project
 ```
 
-- Tier 1 runs on every PR (`validate-skills.yml`); errors fail CI. Rules L001–L023 documented in `tests/evals/README.md`.
+- Tier 1 runs on every PR (`validate-skills.yml`); errors fail CI. Rules L001–L027 documented in `tests/evals/README.md`.
 - Tier 2 is manual (`trigger-eval.yml`, needs `ANTHROPIC_API_KEY`). Cases: `tests/skill-triggering/prompts/*.txt` (positive) + `tests/evals/trigger-cases.jsonl` (negative / confusable). When changing a skill `description`, run before/after with `--compare` and do not merge regressions.
+- Tier 3 is manual (`scripts/eval/behavior-eval.js`, fixture `tests/evals/fixtures/todo-app`): checks flow behaviour (gates, test runs, artifacts) of core skills. Run before/after with `--compare` when changing a core skill's flow or gates; `--framework <dir>` evaluates another framework checkout.
 - `bin/resolve-refs.js` runs at the end of every install: rewrites paths renamed by `--lang` (`templates/adr.en.md` → `templates/adr.md`) and vendors referenced framework files skipped by filters, so installed skills never point at missing files.
 
 ### CI (GitHub Actions)
@@ -221,27 +230,28 @@ Rules:
 - `name` — must equal the skill folder name (`role-command`) for Claude; OpenCode uses `role:command`
 - `description` — used to auto-trigger; VN files include Vietnamese phrases, EN files include English phrases
 - Every skill must have at least 1 human gate (`**Chờ confirm.**` in VN, `**Wait for confirm.**` in EN)
+- Multi-choice gates use `AskUserQuestion`, never a markdown option table (lint L025); spawn ADLC agents with `Agent({ subagent_type: "<agent-name>", ... })`
 
 ### Subagent definitions (`agents/`)
 
-Each agent file defines an **input contract** and **output JSON shape**. When spawning:
+Each agent file defines an **input contract** and **output JSON shape**, plus frontmatter: `name:` (= filename), `description:`, `model:`, and `tools:` — allowlist limited to `Read, Grep, Glob` (lint L026). The allowlist is what enforces read-only; a prompt saying "don't edit" is not. The installer copies them to `.claude/agents/` as native Claude Code subagents; skills spawn them by `subagent_type`. When spawning:
 - Pass ONLY the minimal context the agent needs (no full conversation history)
 - Summarize agent output before passing to the next agent in a chain
 
-| Agent | Spawned by | Model | Purpose |
-|-------|-----------|-------|--------|
-| `task-reader` | `/dev-analyze` | haiku | Parse issue → structured JSON (no codebase access) |
-| `code-scout` | `/dev-analyze` | haiku | Find relevant files for a task (read-only) |
-| `planner` | `/dev-analyze` | sonnet | Synthesize task + code map → 2-3 implementation options |
-| `diff-reader` | `/dev-pr`, `/docs-update` | haiku | Summarize git diff for PR description |
-| `review-reader` | `/dev-review` | haiku | Parse diff → code/arch/security signals cho 3-lens review |
-| `autopilot-reviewer` | `/dev-autopilot` | sonnet | Read-only evaluator (Evaluator A) → JSON verdict cho autonomous loop |
-| `autopilot-adversary` | `/dev-autopilot` | sonnet | Read-only evaluator (Evaluator B, blind, adversarial) → JSON verdict; cùng `autopilot-reviewer` tạo cặp 2-evaluator + anti-sycophancy re-check |
-| `test-gen` | `/qa-testplan` | sonnet | Generate test cases from spec |
-| `doc-updater` | `/docs-update` | sonnet | Update baseline docs after verification |
-| `pr-resolver` | `/dev-pr` | sonnet | Analyze PR review comments → propose fixes per comment |
-| `screen-designer` | `/dev-analyze` | haiku | Draft screen spec proposal for UI-affecting tasks |
-| `api-designer` | `/dev-analyze` | haiku | Draft API spec proposal for endpoint-affecting tasks |
+| Agent | Spawned by | Model | Tools | Purpose |
+|-------|-----------|-------|-------|--------|
+| `task-reader` | `/dev-analyze` | haiku | Read | Parse issue → structured JSON (no codebase access) |
+| `code-scout` | `/dev-analyze` | haiku | Read, Grep, Glob | Find relevant files for a task (read-only) |
+| `planner` | `/dev-analyze` | sonnet | Read, Grep, Glob | Synthesize task + code map → 2-3 implementation options |
+| `diff-reader` | `/dev-pr`, `/docs-update` | haiku | Read, Grep, Glob | Summarize git diff for PR description |
+| `review-reader` | `/dev-review` | haiku | Read, Grep, Glob | Parse diff → code/arch/security signals cho 3-lens review |
+| `autopilot-reviewer` | `/dev-autopilot` | sonnet | Read, Grep, Glob | Read-only evaluator (Evaluator A) → JSON verdict cho autonomous loop |
+| `autopilot-adversary` | `/dev-autopilot` | sonnet | Read, Grep, Glob | Read-only evaluator (Evaluator B, blind, adversarial) → JSON verdict; cùng `autopilot-reviewer` tạo cặp 2-evaluator + anti-sycophancy re-check |
+| `api-designer` | `/dev-analyze` (Bước 5.5) | haiku | Read, Grep, Glob | Draft API contract cho phương án đã chọn |
+| `screen-designer` | `/dev-analyze` (Bước 5.5) | haiku | Read, Grep, Glob | Draft screen spec cho phương án đã chọn |
+| `test-gen` | `/qa-testplan` | sonnet | Read, Grep, Glob | Generate test cases from spec |
+| `doc-updater` | `/docs-update` | sonnet | Read, Grep, Glob | Propose baseline doc updates after verification (orchestrator writes) |
+| `pr-resolver` | `/dev-pr` | sonnet | Read, Grep, Glob | Analyze PR review comments → propose fixes per comment |
 
 ### Permissions model
 
@@ -262,8 +272,11 @@ Each agent file defines an **input contract** and **output JSON shape**. When sp
 
 When adding new commands that need shell access, update `settings.json`.
 
+This repo does not run the Ask First guard hook itself (its `settings.json` has no hook entry); installs into user projects register it. Test the hook with `node bin/hooks/adlc-guard.js --check`.
+
 ---
 
+<!-- ADLC:FRAMEWORK-DEV:END -->
 ## Project Context
 
 **Công ty**: [Tên công ty / Company name]  
@@ -322,10 +335,14 @@ When adding new commands that need shell access, update `settings.json`.
 ```
 .claude/skills/           # Canonical source — Agent Skills, 1 folder/skill: SKILL.md (VN) + SKILL.en.md + SKILL.ja.md
 .opencode/skills/         # Hand port cho OpenCode (task() / question() syntax, role:command)
-agents/                   # Subagent definitions (spawned bởi orchestrator skills)
+agents/                   # Subagent definitions (spawned bởi orchestrator skills) → cài thành .claude/agents/
 bin/
   install.js              # Interactive installer — flags: --opencode | --cursor | --antigravity | --codex | --copilot | --lite
   CLAUDE.lite.md          # Dropped-in as CLAUDE.md when --lite is set
+  claude-md.js            # Cắt block ADLC:FRAMEWORK-DEV khỏi CLAUDE.md khi cài
+  guard-settings.js       # Merge hook Ask First guard vào .claude/settings.json (idempotent)
+  hooks/
+    adlc-guard.js         # PreToolUse hook Ask First guard → cài thành .claude/hooks/adlc-guard.js
   transformers/
     cursor.js             # Transform .claude/skills/*/SKILL.md → .cursor/rules/*.mdc at install
     antigravity.js        # Alias .opencode/skills/ → .antigravity/skills/ at install
@@ -339,7 +356,13 @@ docs/
   decisions/              # Architecture Decision Records (ADR)
   workflows/              # Process guides và sprint lifecycle
 templates/                # Template skeleton — commands reference đến đây
-setup.ps1 / setup.sh      # Shell-based installer alternatives (Claude Code only)
+scripts/
+  validate-skills.js      # Validator cấu trúc skill
+  eval/                   # lint.js (Tier 1), trigger-eval.js (Tier 2), behavior-eval.js (Tier 3)
+tests/
+  skill-triggering/       # Prompt trigger theo skill
+  evals/                  # trigger-cases.jsonl, fixtures/ (dự án mẫu cho behavior eval)
+setup.ps1 / setup.sh      # Shell-based installer alternatives (Claude Code only; không cài .claude/agents/ và guard hook)
 ```
 
 ---
@@ -363,7 +386,7 @@ setup.ps1 / setup.sh      # Shell-based installer alternatives (Claude Code only
 | PM | `/pm-handover` | Tạo gói bàn giao dự án (引き継ぎ) — codebase map + decisions + contact matrix |
 | PM | `/pm-maintain` | Workflow maintenance phase: triage → fix → monthly report (月次保守報告書) |
 | Dev | `/dev-analyze` | Task → Implementation options (multi-agent) |
-| Dev | `/dev-implement` | Implement theo analysis.md, file-by-file với gates (hỗ trợ TDD lane opt-in) |
+| Dev | `/dev-implement` | Implement theo analysis.md: confirm plan 1 lần (Standard/TDD), code liền mạch, tự chạy lint/test theo Project Commands; chỉ dừng khi blocked / lệch plan / Ask First |
 | Dev | `/dev-review` | Review toàn diện: code quality + architecture + performance + security trong 1 lần |
 | Dev | `/dev-pr` | Code changes → PR description (hỗ trợ PR comment resolver) |
 | Dev | `/dev-debug` | Systematic debugging: reproduce → localize → fix |
@@ -371,6 +394,8 @@ setup.ps1 / setup.sh      # Shell-based installer alternatives (Claude Code only
 | Arch | `/arch-review` | Review design decision |
 | Arch | `/arch-adr` | Generate Architecture Decision Record |
 | QA | `/qa-testplan` | Spec → Test plan |
+| QA | `/qa-ut` | Unit Test plan (testcase-functional) + ghi kết quả; fail → feedback loop về /dev-debug |
+| QA | `/qa-it` | Integration/E2E Test plan, chỉ chạy sau khi /qa-ut passed |
 | QA | `/qa-bug` | Standardized bug report |
 | QA | `/qa-regression` | Regression test checklist trước release |
 | DevOps | `/ops-deploy` | Deployment checklist + CI quality gate |
@@ -409,6 +434,7 @@ Rules:
 - Max 4 options per question, max 4 questions per call
 - `description`: giải thích trade-off — không để trống
 - Câu hỏi open-ended (không có options rõ ràng) → output plain text bình thường
+- Không có tool `AskUserQuestion` (chạy headless `claude -p`, host khác) → hỏi bằng danh sách đánh số với đúng các option đó, đánh dấu (Recommended), rồi dừng chờ trả lời — không coi việc thiếu tool là được phép bỏ gate
 
 ### Full Human Gate (mặc định)
 ```
@@ -421,11 +447,11 @@ Trước khi bắt đầu bất kỳ task nào, classify risk theo `docs/risk-cl
 
 ```
 Input type: [new-spec | spec-slice | change-request | maintenance | ...]
-Risk checklist: [R-01 ✅ / ❌ ... R-10 ✅ / ❌]
+Risk checklist: [R-01 ✅ / ❌ ... R-11 ✅ / ❌]
 Lane: tiny | normal | high-risk
 ```
 
-- **Tiny** → patch trực tiếp, bỏ qua analysis.md
+- **Tiny** (không đổi hành vi) → patch trực tiếp, bỏ qua analysis.md; chạy lint/test theo Project Commands
 - **Normal** → chọn manual lane (`dev-analyze → dev-implement → dev-review → dev-pr`) hoặc explicit autonomous lane (`/dev-autopilot` — cần user cấp autonomy envelope trước khi sửa file)
 - **High-risk** → dừng, hỏi senior trước khi tiếp tục; nếu dùng `/dev-autopilot`, Ask First gate vẫn bắt buộc và approval không waive evaluator loop
 
@@ -438,6 +464,7 @@ Dừng ngay và hỏi senior trước khi thực hiện (xem đầy đủ tại 
 - Database migration ảnh hưởng data
 - Thay đổi shared infrastructure
 - Lưu trữ sensitive/PII data mới
+- Agent/LLM đủ cả 3 điều kiện Rule of Two (R-11: input không tin cậy + secret/PII + tác động ra ngoài) — phải loại bỏ 1 điều kiện, approval không đủ
 
 ### Harness Delta — cuối mỗi task
 
@@ -450,15 +477,20 @@ Sau khi task hoàn tất, ghi lại friction vào `docs/improvement-backlog.md` 
 
 ## Spawning Subagents
 
-Commands có multi-agent pattern dùng **Agent tool** của Claude Code để spawn subagents:
+Commands có multi-agent pattern dùng **Agent tool** của Claude Code, gọi đúng subagent ADLC bằng `subagent_type`:
 
 ```
 Agent({
+  subagent_type: "task-reader",   // tên file trong .claude/agents/
   description: "task-reader: parse issue",
   prompt: "[nội dung theo agents/task-reader.md input contract]",
   model: "haiku"   // đọc từ agent frontmatter model: field
 })
 ```
+
+Installer cài 12 agent vào `.claude/agents/` thành subagent thật của Claude Code. Frontmatter `tools:` (allowlist) là thứ **ép** chúng read-only: mọi agent ADLC chỉ có `Read, Grep, Glob` (riêng `task-reader` chỉ có `Read`). Agent trả dữ liệu cho orchestrator; orchestrator (skill) mới là bên sửa file sau human gate. Dặn "không sửa file" trong prompt không phải là cơ chế bảo vệ.
+
+Nếu host không có subagent type đó (chưa cài, hoặc chạy ngay trong repo framework) → dùng subagent mặc định với cùng prompt, và vẫn chỉ cho phép đọc.
 
 Mỗi subagent nhận **chỉ context cần thiết** — không pass full conversation history.  
 Output từ subagent được tóm tắt trước khi pass vào subagent tiếp theo.
@@ -467,7 +499,11 @@ Model được chỉ định per-agent để tối ưu token (xem frontmatter `m
 - **haiku**: read-only/parse agents (task-reader, code-scout, diff-reader, review-reader)
 - **sonnet**: reasoning/synthesis agents (planner, doc-updater, test-gen, autopilot-reviewer, autopilot-adversary)
 
-Subagent definitions: `agents/` folder.
+Subagent definitions: `agents/` (contract, nguồn) → cài thành `.claude/agents/`.
+
+### Ask First guard (hook)
+
+Installer đăng ký hook `PreToolUse` (`.claude/hooks/adlc-guard.js`) trong `.claude/settings.json`. Khi một lệnh sửa file nhạy cảm (migration, auth, `.env`, CI, hạ tầng, cấu hình agent) hoặc chạy lệnh tác động lớn (force push, migrate, `terraform apply`, publish…), Claude Code **bắt buộc hỏi người** — kể cả trong `/dev-autopilot` và trong subagent. Danh sách đường dẫn/lệnh nằm ở `.claude/adlc-guard.json`, team chỉnh theo dự án. Tắt tạm cho 1 phiên: `ADLC_GUARD=off`. Kiểm tra cấu hình: `node .claude/hooks/adlc-guard.js --check`.
 
 ---
 
@@ -513,7 +549,7 @@ Tham khảo bài viết Thariq Shihipar — *"The Unreasonable Effectiveness of 
 | `/qa-regression` | HTML | `regression-checklist.html` — go/no-go decision |
 | `/pm-status` | HTML | `sprint-status.html` — kanban + velocity |
 | `/be-bridge` | MD + HTML | `deliverable.html` — 2 cột JP/VN, copy button |
-| Còn lại (27 skill) | MD | (xem nhóm B trong `docs/analysis/html-effectiveness-thariq.md` để mở rộng khi cần) |
+| Còn lại (30 skill) | MD | (xem nhóm B trong `docs/analysis/html-effectiveness-thariq.md` để mở rộng khi cần) |
 
 HTML artifact dùng template `templates/html-artifact.html` (interactive) hoặc `templates/html-bilingual.html` (JP-VN). File HTML one-shot KHÔNG commit — `.gitignore` loại trừ `docs/tasks/**/*.html`.
 
@@ -544,12 +580,26 @@ BE dùng `/be-bridge` để review và format lại trước khi gửi khách.
 
 ---
 
+## Project Commands
+
+Lệnh chuẩn của dự án — **mọi skill (`/dev-implement`, `/dev-review`, `/qa-ut`, `/qa-it`, `/dev-debug`) chạy đúng các lệnh này**, không tự đoán. Điền khi setup dự án; để trống = skill sẽ hỏi.
+
+| Mục đích | Lệnh |
+|---|---|
+| Test | `[ví dụ: npm test]` |
+| Lint | `[ví dụ: npm run lint]` |
+| Build | `[ví dụ: npm run build]` |
+| Chạy local | `[ví dụ: npm run dev]` |
+
+---
 ## Customization per project
 
 1. Cập nhật section "Project Context" với project name, khách hàng, repo URL
 2. Thêm GitHub token, Jira URL, Confluence space vào `.env` hoặc settings
 3. Thêm domain-specific skills nếu cần (ví dụ: `/domain-check` cho business rules đặc thù)
 4. Cập nhật estimate unit: story points, man-days (人日), hay hours
+5. Điền **Project Commands** (test / lint / build) — để AI của mọi thành viên chạy test giống nhau
 
 **Xem full workflow**: `docs/workflows/sprint-lifecycle.md`  
+**Lối đi chuẩn theo vai trò (đọc đầu tiên)**: `docs/workflows/golden-path.md`  
 **Role guide (ai dùng skill nào)**: `docs/workflows/role-guide.md`

@@ -1,5 +1,9 @@
 ---
+name: planner
 model: sonnet
+description: >
+  ADLC subagent. Synthesis only. Nhận task + code map, tạo implementation options. Không viết code. (Subagent (spawned by dev-analyze))
+tools: Read, Grep, Glob
 ---
 
 # Agent: planner

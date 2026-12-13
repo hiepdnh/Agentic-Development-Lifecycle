@@ -1,5 +1,9 @@
 ---
+name: test-gen
 model: sonnet
+description: >
+  ADLC subagent. Viết tests cho code mới. Nhận code change, trả về test cases. (Subagent (spawned sau implementation))
+tools: Read, Grep, Glob
 ---
 
 # Agent: test-gen

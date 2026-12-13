@@ -53,7 +53,7 @@ const STUB_MARKERS = [
 const CHECKED_PREFIXES = ['templates/', 'agents/', 'assets/', 'scripts/', 'bin/', 'docs/workflows/', 'tests/'];
 const CHECKED_DOC_FILES = /^docs\/[a-z0-9-]+(\.(en|ja))?\.md$/; // e.g. docs/risk-classifier.ja.md
 const OUTPUT_DOC_FILES = new Set(['docs/improvement-backlog.md']); // created on demand in target projects
-const PATH_RE = /(?:^|[\s`'"(\[|])((?:templates|agents|assets|scripts|bin|docs|tests)\/[A-Za-z0-9_\-./]+\.(?:md|html|js|json|ya?ml|ps1|sh|txt|mdc))/g;
+const PATH_RE = /(?:^|[\s`'"(\[|])((?:templates|agents|assets|scripts|bin|docs|tests)\/[A-Za-z0-9_\-./]+\.(?:md|html|json|js|ya?ml|ps1|sh|txt|mdc))/g;
 const PLACEHOLDER = /[\[\]<>{}*]|XXX|TASK-|\.\.\//;
 
 const findings = [];
@@ -67,6 +67,10 @@ const lines = (t) => t.split('\n').length;
 const lineOf = (t, idx) => t.slice(0, idx).split('\n').length;
 const h2count = (t) => (stripCode(t).match(/^#{2,3} /gm) || []).length;
 const stripCode = (t) => t.replace(/```[\s\S]*?```/g, '');
+
+// Top-level frontmatter keys accepted by claude.ai upload / Skills API (others are a hard error there).
+const SPEC_KEYS = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
+const { isExplicitOnly } = require(path.join(ROOT, 'bin', 'invocation-policy'));
 
 function frontmatter(t) {
   const m = t.match(/^---\n([\s\S]*?)\n---/);
@@ -82,7 +86,8 @@ function frontmatter(t) {
     for (let i = di + 1; i < yl.length && (/^\s+\S/.test(yl[i]) || yl[i].trim() === ''); i++) parts.push(yl[i].trim());
     desc = parts.join(' ').replace(/^["']|["']$/g, '').replace(/\s+/g, ' ').trim() || undefined;
   }
-  return { name, description: desc, bodyStart: m[0].length };
+  const keys = yl.map((l) => (l.match(/^([A-Za-z][\w-]*):/) || [])[1]).filter(Boolean);
+  return { name, description: desc, keys, bodyStart: m[0].length };
 }
 
 // Ratio of Japanese script chars among letters — detects untranslated JA files.
@@ -150,8 +155,16 @@ function checkVariantSet(label, variants, opts) {
       const vn = (stripCode(text).match(VN_DIACRITICS) || []).length;
       if (vn > 40) add('L009', 'warn', file, 0, `EN file contains ${vn} Vietnamese diacritic chars — partially untranslated?`);
     }
+    // L025 Claude multi-choice gates must use AskUserQuestion, not a markdown option table
+    // (CLAUDE.md Gate Patterns). OpenCode uses question() and is out of scope.
+    if (label === 'claude') {
+      const body = stripCode(text);
+      const tbl = /^\|\s*\|\s*(Lựa chọn|Option|選択|選択肢)\s*\|/m;
+      const inFence = /^\|\s*\|\s*(Lựa chọn|Option|選択|選択肢)\s*\|/m.test(text) && !/AskUserQuestion/.test(text);
+      if (tbl.test(body) || inFence) add('L025', 'warn', file, 0, 'multi-choice gate rendered as a markdown option table — use AskUserQuestion (CLAUDE.md Gate Patterns)');
+    }
     // L011 size budget (Agent Skills guidance: keep SKILL.md < 500 lines)
-    if (lines(text) > 500) add('L011', 'warn', file, 0, `${lines(text)} lines (> 500) — move detail into referenced files`);
+    if (lines(text) > 500) add('L011', 'error', file, 0, `${lines(text)} lines (> 500) — move detail into referenced files`);
   }
 
   // L005 / L006 cross-language parity
@@ -185,6 +198,7 @@ for (const s of skills) {
     if (!fm) { add('L007', 'error', v.file, 1, 'missing frontmatter'); continue; }
     if (fm.name !== s) add('L007', 'error', v.file, 2, `name '${fm.name}' != folder '${s}'`);
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) || s.length > 64) add('L007', 'error', v.file, 2, 'name must be kebab-case ≤64 chars (Agent Skills spec)');
+    for (const k of fm.keys) if (!SPEC_KEYS.has(k)) add('L007', 'error', v.file, 1, `top-level key '${k}' is not in the Agent Skills spec — put ADLC flags under metadata:`);
     if (!fm.description) add('L007', 'error', v.file, 3, 'missing description');
     else {
       if (fm.description.length > 1024) add('L007', 'error', v.file, 3, `description ${fm.description.length} chars > 1024 (Agent Skills spec)`);
@@ -240,6 +254,23 @@ for (const dir of ['agents', 'templates', 'assets', path.join('docs', 'workflows
   for (const f of fs.readdirSync(d).filter((x) => x.endsWith('.md'))) checkRefs(path.join(d, f), read(path.join(d, f)), ROOT);
 }
 
+// L026 agents are native subagents: name = filename, description, and a read-only tool allowlist.
+// The allowlist is the enforcement ("read-only" in the prompt is not). Writing is the orchestrator's job.
+const AGENT_TOOLS_ALLOWED = new Set(['Read', 'Grep', 'Glob']);
+for (const f of fs.readdirSync(path.join(ROOT, 'agents')).filter((x) => x.endsWith('.md'))) {
+  const file = path.join(ROOT, 'agents', f);
+  const fmText = (read(file).match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
+  const name = (fmText.match(/^name:\s*(.+)$/m) || [])[1];
+  const tools = (fmText.match(/^tools:\s*(.+)$/m) || [])[1];
+  if (name !== f.replace(/\.md$/, '')) add('L026', 'error', file, 0, `frontmatter name: must equal "${f.replace(/\.md$/, '')}" (Claude Code subagent id)`);
+  if (!/^description:/m.test(fmText)) add('L026', 'error', file, 0, 'missing description: (required for a Claude Code subagent)');
+  if (!tools) add('L026', 'error', file, 0, 'missing tools: allowlist — without it the subagent inherits every tool, including Write/Bash');
+  else {
+    const extra = tools.split(',').map((t) => t.trim()).filter((t) => t && !AGENT_TOOLS_ALLOWED.has(t));
+    if (extra.length) add('L026', 'error', file, 0, `tools: allows ${extra.join(', ')} — ADLC agents are read-only (Read, Grep, Glob)`);
+  }
+}
+
 // ---------------------------------------------------------------- Installer output matrix
 if (flag('--install')) {
   const matrix = [
@@ -285,7 +316,39 @@ if (flag('--install')) {
         }
       }
     }
-    if (!flag('--json')) console.log(`  ${tag.padEnd(26)} ${String(skillFiles.length).padStart(3)} skill files, stubs=${stubs}, dead-refs=${dead}, non-ja=${wrongLang}`);
+    // L024 explicit-only skills must get the host's no-auto-invoke switch.
+    const explicitSkills = fs.readdirSync(path.join(ROOT, '.claude', 'skills')).filter((n) => isExplicitOnly(read(path.join(ROOT, '.claude', 'skills', n, 'SKILL.md'))));
+    let policyMiss = 0;
+    for (const n of explicitSkills) {
+      if (m.platform === 'claude') {
+        for (const folder of m.lang === 'all' ? [n, n + '-en', n + '-ja'] : [n]) {
+          const f = path.join(dir, skillRoot, folder, 'SKILL.md');
+          if (!fs.existsSync(f) || !/^disable-model-invocation:\s*true\s*$/m.test(read(f))) { policyMiss++; add('L024', 'error', null, 0, `${tag}: ${folder} missing disable-model-invocation: true`); }
+        }
+      } else if (m.platform === 'codex' || m.platform === 'copilot') {
+        const y = path.join(dir, skillRoot, n, 'agents', 'openai.yaml');
+        if (!fs.existsSync(y) || !/allow_implicit_invocation:\s*false/.test(read(y))) { policyMiss++; add('L024', 'error', null, 0, `${tag}: ${n} missing agents/openai.yaml allow_implicit_invocation: false`); }
+      }
+    }
+    // L027 Claude installs: subagents present, Ask First guard registered and valid, framework-dev section stripped.
+    let guardMiss = 0;
+    if (m.platform === 'claude') {
+      const want = fs.readdirSync(path.join(ROOT, 'agents')).filter((x) => x.endsWith('.md')).length;
+      const subDir = path.join(dir, '.claude', 'agents');
+      const got = fs.existsSync(subDir) ? fs.readdirSync(subDir).filter((x) => x.endsWith('.md')).length : 0;
+      if (!m.flag && got !== want) { guardMiss++; add('L027', 'error', null, 0, `${tag}: .claude/agents has ${got} subagents, expected ${want}`); }
+      const st = path.join(dir, '.claude', 'settings.json');
+      if (!fs.existsSync(st) || !read(st).includes('adlc-guard.js')) { guardMiss++; add('L027', 'error', null, 0, `${tag}: Ask First guard hook not registered in .claude/settings.json`); }
+      try { execFileSync(process.execPath, [path.join(dir, '.claude', 'hooks', 'adlc-guard.js'), '--check'], { cwd: dir, stdio: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: dir } }); }
+      catch (e) { guardMiss++; add('L027', 'error', null, 0, `${tag}: adlc-guard --check failed: ${(e.stderr || e.message).toString().slice(0, 200)}`); }
+      const cm = path.join(dir, 'CLAUDE.md');
+      if (fs.existsSync(cm) && /Developing This Framework/.test(read(cm))) { guardMiss++; add('L027', 'error', null, 0, `${tag}: installed CLAUDE.md still contains the framework-dev section`); }
+    }
+    if (m.platform === 'codex' || m.platform === 'copilot') {
+      try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'validate-codex-skills.js'), path.join(dir, skillRoot)], { stdio: 'pipe' }); }
+      catch (e) { add('L020', 'error', null, 0, `${tag}: validate-codex-skills failed: ${(e.stdout || e.stderr || e.message).toString().slice(0, 300)}`); }
+    }
+    if (!flag('--json')) console.log(`  ${tag.padEnd(26)} ${String(skillFiles.length).padStart(3)} skill files, stubs=${stubs}, dead-refs=${dead}, non-ja=${wrongLang}, policy-miss=${policyMiss}${m.platform === 'claude' ? `, guard-miss=${guardMiss}` : ''}`);
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) { /* temp cleanup best-effort */ }
   }
 }

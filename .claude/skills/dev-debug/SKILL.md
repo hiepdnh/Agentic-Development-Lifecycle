@@ -100,11 +100,22 @@ Chỉ sau khi xác nhận root cause:
 
 Đề xuất Fix A trước (nhỏ hơn, dễ review hơn).
 
-| | Lựa chọn |
-|---|---------|
-| A | Đồng ý — Fix A |
-| B | Muốn Fix B (broader) |
-| C | Khác: ___ |
+```
+
+Rồi dùng `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Áp dụng fix nào?",
+    header: "Fix",
+    multiSelect: false,
+    options: [
+      { label: "Fix A (Recommended)", description: "Thay đổi nhỏ, dễ review, sửa đúng root cause" },
+      { label: "Fix B (broader)", description: "Phạm vi rộng hơn — phòng các case tương tự nhưng diff lớn hơn" }
+    ]
+  }]
+})
 ```
 
 **Chờ confirm.**
@@ -112,6 +123,8 @@ Chỉ sau khi xác nhận root cause:
 **Ask First Gate**: Nếu fix liên quan đến bất kỳ thay đổi nhạy cảm nào (`assets/ask-first-gates.md`) → cần senior review trước khi apply.
 
 ### Bước 5 — Guard
+
+Chạy lại toàn bộ test bằng lệnh trong Project Commands của `CLAUDE.md` (không tự đoán lệnh) — test mới tái hiện bug phải pass, test cũ không được vỡ.
 
 Sau khi fix:
 
@@ -123,11 +136,22 @@ Sau khi fix:
 Tôi cũng sẽ thêm test để prevent regression:
 [Mô tả test case]
 
-| | Lựa chọn |
-|---|---------|
-| A | Không, đủ rồi |
-| B | Có — edge case: ___ |
-| C | Khác: ___ |
+```
+
+Rồi dùng `AskUserQuestion`:
+
+```
+AskUserQuestion({
+  questions: [{
+    question: "Có edge case nào cần thêm vào regression test không?",
+    header: "Edge case",
+    multiSelect: false,
+    options: [
+      { label: "Không, đủ rồi", description: "Dùng test case đã mô tả" },
+      { label: "Có, thêm edge case", description: "Tôi sẽ mô tả edge case cần cover" }
+    ]
+  }]
+})
 ```
 
 **Chờ confirm.**

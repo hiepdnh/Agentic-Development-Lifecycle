@@ -4,6 +4,8 @@ description: >
   Run a coding task through an autonomy harness: baseline, incremental loop, validation,
   independent review, and controlled escalation. Triggers when the user says "autopilot",
   "run the full task autonomously", "autonomous agent loop", or types /dev-autopilot.
+metadata:
+  adlc-invocation: explicit
 ---
 
 # Skill: /dev-autopilot
@@ -25,9 +27,11 @@ for. Read `docs/agent-harness.en.md` and follow it as the operating contract thr
 
 ### Step 0 — Risk and autonomy gate
 
-Classify the task with `docs/risk-classifier.md`: input type, which R-01..R-10 items apply, and the
+Classify the task with `docs/risk-classifier.md`: input type, which R-01..R-11 items apply, and the
 tiny/normal/high-risk lane. On a Hard Trigger → use the `⚠️ Ask First Gate` format in
 `assets/ask-first-gates.md` and stop for senior confirmation before continuing.
+
+**Rule of Two (R-11) — refusal condition**: if the task meets all 3 — (a) the loop will read untrusted input (issues/comments from people outside the team, client files, web, third-party tool output), (b) the environment holds secrets/PII/sensitive systems, (c) the envelope allows external actions (network, push/PR, API calls, sending messages) — **autopilot must not run**. Propose removing 1 condition (sandbox `templates/settings.sandbox.json`, read-only token, drop push/PR authority) or switch to the manual lane `/dev-analyze`. Senior approval does not unlock R-11.
 
 Use `AskUserQuestion` once, before running anything, to confirm: Task ID, objective/ACs, base branch or
 worktree, allowed commands, iteration budget (default 3), and PR authority. **High-risk approval does not
@@ -78,12 +82,14 @@ verdict into the other's prompt:
 
 ```
 Agent({
+  subagent_type: "autopilot-reviewer",
   description: "Evaluate autonomous iteration (Evaluator A)",
   prompt: "Read agents/autopilot-reviewer.md. Evaluate TASK_ID, AC, RISK_LANE, BASE_BRANCH, ITERATION, analysis/state paths, validation evidence, and git diff. Return JSON only.",
   model: "sonnet"
 })
 
 Agent({
+  subagent_type: "autopilot-adversary",
   description: "Evaluate autonomous iteration (Evaluator B — adversarial)",
   prompt: "Read agents/autopilot-adversary.md. Same TASK_ID, AC, RISK_LANE, BASE_BRANCH, ITERATION, analysis/state paths, validation evidence, and git diff — do NOT reveal Evaluator A's verdict. Return JSON only.",
   model: "sonnet"
@@ -100,6 +106,7 @@ Reconcile the two verdicts:
 
 ```
 Agent({
+  subagent_type: "autopilot-reviewer",
   description: "Devil's-advocate re-check on unanimous pass",
   prompt: "Both independent evaluators returned pass for this iteration. Assume that is wrong. Re-read the same evidence and git diff and argue the strongest case for why this should NOT pass. If you find a genuine blocking issue, return verdict: changes_required with the finding. If after genuinely trying you find nothing, return verdict: pass and state explicitly what you tried to break. Return JSON only, same shape as agents/autopilot-reviewer.md.",
   model: "sonnet"
@@ -155,5 +162,6 @@ Artifacts:
   security/architecture review or the evaluator verdict.
 - The evaluators are read-only; they may not modify the implementation or waive their own findings.
 - Do not push, merge, release, or change production without separate authority.
+- Do not run when R-11 (Rule of Two) = YES; continue only after 1 condition has been removed.
 - `agent-state.md`, `verification.md`, and `review-log-R[N].md` are handoff context — never rely on chat
   history.
