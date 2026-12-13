@@ -21,10 +21,26 @@
     "@clack/prompts": "^0.9.0",
     "picocolors": "^1.1.0"
   },
-  "keywords": ["claude-code", "codex-cli", "sdlc", "ai-agent", "agentic", "opencode", "cursor", "antigravity", "japanese", "jp-market", "bilingual", "bridge-engineer", "copilot-cli", "github-copilot", "agent-skills"],
+  "keywords": [
+    "claude-code",
+    "codex-cli",
+    "sdlc",
+    "ai-agent",
+    "agentic",
+    "opencode",
+    "cursor",
+    "antigravity",
+    "japanese",
+    "jp-market",
+    "bilingual",
+    "bridge-engineer",
+    "copilot-cli",
+    "github-copilot",
+    "agent-skills"
+  ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/hiepdnh/Agentic-Development-Lifecycle.git"
+    "url": "git+https://github.com/hiepdnh/Agentic-Development-Lifecycle.git"
   },
   "homepage": "https://github.com/hiepdnh/Agentic-Development-Lifecycle#readme",
   "bugs": {
