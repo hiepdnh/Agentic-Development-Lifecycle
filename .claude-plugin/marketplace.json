@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "Agentic Development Lifecycle — SDLC skill framework for Claude Code, OpenCode, Cursor & Antigravity (English / Tiếng Việt / 日本語)",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "plugins": [
     {
       "name": "agentic-development-lifecycle",
       "description": "Agentic Development Lifecycle — SDLC skill framework for Claude Code, OpenCode, Cursor & Antigravity (English / Tiếng Việt / 日本語)",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "author": {
         "name": "hiepdnh"
       },
