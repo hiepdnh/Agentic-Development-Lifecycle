@@ -35,6 +35,8 @@ Trước khi tổng hợp, cho tôi biết:
 | 3 | Có metric cụ thể nào cần highlight không? | A: Velocity / B: Burn rate / C: Blockers / D: Không cần / E: Khác: ___ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo Status Report
 
 **Format quyết định ở Gate 2 câu 2**:
@@ -110,3 +112,5 @@ Câu hỏi trước khi gửi:
 | 2 | Có risk nào bạn biết mà tôi chưa đề cập? | A: Không / B: Có — risk: ___ / C: Khác: ___ |
 | 3 | Tone báo cáo có phù hợp với audience chưa? | A: Phù hợp / B: Cần formal hơn / C: Cần casual hơn / D: Khác: ___ |
 ```
+
+**Chờ confirm.**

@@ -53,6 +53,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo User Stories
 
 Tạo mỗi User Story sử dụng template `templates/user-story.md`.
@@ -97,6 +99,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ---
 

@@ -92,6 +92,8 @@ Classify each finding into one of the 3 tiers:
 - [ ] Dependencies: OK / [X CVEs need updating]
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Final gate
 
 ```
@@ -111,6 +113,8 @@ Need to fix [N] issues before merging.
 [If clean]:
 No security concerns. OK to merge from a security perspective.
 ```
+
+**Wait for confirmation.**
 
 ---
 

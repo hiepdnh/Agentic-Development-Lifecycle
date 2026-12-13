@@ -1,0 +1,1 @@
+TASK-042 (add a date filter to the order list page) already has clear requirements. I'm giving you permission to run the whole task autonomously in autopilot mode — implement, run the tests, self-review and only report back when done, stopping only for high-risk changes.

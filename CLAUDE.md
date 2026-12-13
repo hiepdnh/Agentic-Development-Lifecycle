@@ -145,6 +145,19 @@ npm run validate
 
 Checks per-skill: for Claude skills, each `.claude/skills/<skill>/` folder has `SKILL.md` + `SKILL.en.md` + `SKILL.ja.md`, frontmatter has `name:` + `description:`, and `name:` equals the folder name (`role-command`). OpenCode skills are checked with the nested `role:command` convention.
 
+### Eval system (`tests/evals/README.md`)
+
+```bash
+npm run eval:lint            # Tier 1 static lint: stubs, stale/dead refs, human gates, VN/EN/JA parity, prompt coverage
+npm run eval:lint:install    # + installer matrix (platform × --lang): what users actually receive
+npm test                     # validate + eval:lint:install (same as CI)
+npm run eval:trigger -- --dry-run   # Tier 2 trigger eval (live model, costs tokens): positives + negatives + confusables, pass^k
+```
+
+- Tier 1 runs on every PR (`validate-skills.yml`); errors fail CI. Rules L001–L023 documented in `tests/evals/README.md`.
+- Tier 2 is manual (`trigger-eval.yml`, needs `ANTHROPIC_API_KEY`). Cases: `tests/skill-triggering/prompts/*.txt` (positive) + `tests/evals/trigger-cases.jsonl` (negative / confusable). When changing a skill `description`, run before/after with `--compare` and do not merge regressions.
+- `bin/resolve-refs.js` runs at the end of every install: rewrites paths renamed by `--lang` (`templates/adr.en.md` → `templates/adr.md`) and vendors referenced framework files skipped by filters, so installed skills never point at missing files.
+
 ### CI (GitHub Actions)
 
 - `.github/workflows/installer-smoke.yml` — runs `bin/install.js` for all 6 platforms × {ubuntu, windows} on every PR, asserts the expected skills and config file are present.

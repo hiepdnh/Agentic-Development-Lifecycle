@@ -92,6 +92,8 @@ Phân loại mỗi finding vào 3 tier:
 - [ ] Dependencies: OK / [X CVEs cần update]
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Gate cuối
 
 ```
@@ -111,6 +113,8 @@ Cần fix [N] issues trước khi merge.
 [Nếu clean]:
 Không có security concern. OK to merge từ góc độ security.
 ```
+
+**Chờ confirm.**
 
 ---
 

@@ -19,3 +19,10 @@ jobs:
           node-version: '20'
 
       - run: node scripts/validate-skills.js
+
+      # Tier 1 eval: stub/dead-ref/gate/parity/prompt-coverage lint + installer output matrix
+      - run: npm install --no-package-lock --no-audit --no-fund
+      - run: node scripts/eval/lint.js --install
+
+      # Tier 2 cases must stay well-formed even when the live eval isn't run
+      - run: node scripts/eval/trigger-eval.js --dry-run > /dev/null

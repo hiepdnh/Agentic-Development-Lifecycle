@@ -51,6 +51,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 0b — Determine paths
 
 Use Glob/Read to find:
@@ -65,6 +67,8 @@ Check:
 Source : [SOURCE_PATH]
 Target : [TARGET_PATH]
 ```
+
+**Wait for confirmation.**
 
 ### Step 1 — Copy `.opencode/skills/`
 

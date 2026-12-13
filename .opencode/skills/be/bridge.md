@@ -79,6 +79,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Phân tích và làm rõ yêu cầu
 
 Đọc yêu cầu và identify:
@@ -112,6 +114,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ### Bước 3 — Tạo deliverables
 
@@ -239,6 +243,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 Checklist:
 - Thuật ngữ JP ↔ VN nhất quán trong toàn bộ tài liệu

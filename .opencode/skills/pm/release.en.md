@@ -48,6 +48,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Collect data
 
 Spawn subagent to read:
@@ -144,6 +146,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ```
 Next steps if sending to JP:

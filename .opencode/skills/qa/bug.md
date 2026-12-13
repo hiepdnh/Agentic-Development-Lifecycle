@@ -27,6 +27,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Phân loại severity
 
 Đánh giá dựa trên impact:
@@ -67,3 +69,5 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**

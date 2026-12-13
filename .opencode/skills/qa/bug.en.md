@@ -27,6 +27,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Classify severity
 
 Evaluate based on impact:
@@ -67,3 +69,5 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**

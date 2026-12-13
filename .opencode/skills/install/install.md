@@ -51,6 +51,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 0b — Xác định paths
 
 Dùng Glob/Read để tìm:
@@ -65,6 +67,8 @@ Kiểm tra:
 Source : [SOURCE_PATH]
 Target : [TARGET_PATH]
 ```
+
+**Chờ confirm.**
 
 ### Bước 1 — Copy `.opencode/skills/`
 

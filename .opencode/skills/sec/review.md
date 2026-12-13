@@ -92,6 +92,8 @@ Phân loại mỗi finding vào 3 tier:
 - [ ] Dependencies: OK / [X CVEs cần update]
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Gate cuối
 
 question({
@@ -104,6 +106,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ---
 

@@ -48,6 +48,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 **Ask First Gate**: Nếu lỗi xảy ra trên production với user thật → báo ngay cho team trước khi debug. Xem thêm `assets/ask-first-gates.md`.
 
 ### Bước 2 — Localize
@@ -88,6 +90,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 3 — Reduce
 
 Tạo minimal reproduction — code nhỏ nhất có thể trigger lỗi.
@@ -118,6 +122,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 **Ask First Gate**: Nếu fix liên quan đến bất kỳ thay đổi nhạy cảm nào (`assets/ask-first-gates.md`) → cần senior review trước khi apply.
 
 ### Bước 5 — Guard
@@ -134,6 +140,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ---
 

@@ -1,0 +1,1 @@
+All unit tests for the checkout flow have passed. Now we need end-to-end integration testing: cart → payment → confirmation email, through the real API and the payment sandbox. Please put together an integration test plan for QA to execute and record results.

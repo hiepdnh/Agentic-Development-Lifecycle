@@ -36,6 +36,8 @@ Before I start, tell me:
 | 3 | Are there any related ADRs? | A: Yes — link: ___ / B: No / C: Other: ___ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Analyze and Review
 
 Evaluate across these lenses:
@@ -89,3 +91,5 @@ After review:
 | 2 | Suggestion [X] — is it feasible within the current timeline? | A: Yes, will do / B: Not feasible / C: Needs more consideration / D: Other: ___ |
 | 3 | Should we create an ADR for this decision? (/arch-adr) | A: Yes / B: Not needed / C: Other: ___ |
 ```
+
+**Wait for confirmation.**

@@ -31,6 +31,8 @@ Tell me: what problem are you trying to solve?
 (Doesn't need to be complete — a rough idea is fine)
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Diverge: Create 5-8 variations
 
 Analyze the idea through these lenses:
@@ -83,6 +85,8 @@ Cluster the variations into 2-3 strategic directions:
 | 2 | Is the success metric measurable? | A: Yes / B: Not enough — change to: ___ / C: Other: ___ |
 | 3 | Ready to run /ba-spec with this direction? | A: Ready / B: Need more exploration — direction: ___ / C: Other: ___ |
 ```
+
+**Wait for confirmation.**
 
 ---
 

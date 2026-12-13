@@ -30,6 +30,8 @@ Mô tả cho tôi nghe: vấn đề bạn đang muốn giải quyết là gì?
 (Không cần hoàn chỉnh — rough idea cũng được)
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Diverge: Tạo 5-8 variations
 
 Phân tích ý tưởng qua các lens:
@@ -82,6 +84,8 @@ Cluster các variations thành 2-3 strategic directions:
 | 2 | Success metric có measurable không? | A: Có / B: Chưa đủ — sửa thành: ___ / C: Khác: ___ |
 | 3 | Sẵn sàng chạy /ba-spec với hướng này chưa? | A: Sẵn sàng / B: Cần explore thêm — hướng: ___ / C: Khác: ___ |
 ```
+
+**Chờ confirm.**
 
 ---
 

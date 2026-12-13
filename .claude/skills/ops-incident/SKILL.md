@@ -49,6 +49,8 @@ Tôi suggest bắt đầu với Hướng A vì [lý do].
 Ai sẽ check Hướng nào?
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo RCA Template
 
 Sau khi incident được resolve, tạo `docs/reports/INC-[XXX]-RCA.md` dùng template `templates/incident-report.md`.
@@ -77,3 +79,5 @@ Câu hỏi quan trọng:
 | 3 | Có contributing factor nào bị bỏ sót không? | A: Không / B: Có — factor: ___ / C: Khác: ___ |
 | 4 | Ai cần review RCA này trước khi share rộng? | _(điền tên)_ |
 ```
+
+**Chờ confirm.**

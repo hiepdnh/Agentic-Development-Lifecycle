@@ -32,6 +32,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Tạo ADR
 
 Tạo file `docs/decisions/ADR-[NNN]-[slug].md` dùng template `templates/adr.md`.
@@ -62,5 +64,7 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 Sau khi confirm, tôi sẽ update trạng thái sang "Accepted".

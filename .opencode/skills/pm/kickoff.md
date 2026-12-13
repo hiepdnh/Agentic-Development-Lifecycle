@@ -62,6 +62,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Phân tích yêu cầu và đề xuất tech stack
 
 Dựa trên input từ Bước 1 và context của dự án, đề xuất:
@@ -104,6 +106,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Gate: Architecture decisions
 
 Sau khi chọn tech stack, xác nhận các quyết định kiến trúc ban đầu:
@@ -134,6 +138,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ### Bước 4 — Tạo Project Structure
 
@@ -285,6 +291,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ```
 Bước tiếp theo:

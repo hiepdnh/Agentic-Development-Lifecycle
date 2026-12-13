@@ -39,6 +39,8 @@ Before writing the test plan, I need to ask:
 | 4 | Regression scope — what needs retesting? | _(list features/flows to retest)_ |
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Create Test Plan
 
 Create `docs/tasks/[TASK-ID]/test-plan.md` using template `templates/test-plan.en.md`.
@@ -73,6 +75,8 @@ Test plan has been written with [N] test cases.
 | 3 | Are the exit criteria strict enough? | A: Good enough / B: Need more criteria: ___ / C: Other: ___ |
 | 4 | Should I auto-generate test code from the test plan? | A: Yes / B: No — will write manually / C: Other: ___ |
 ```
+
+**Wait for confirmation.**
 
 ### Step 5 — (Optional) Spawn subagent: test-gen
 

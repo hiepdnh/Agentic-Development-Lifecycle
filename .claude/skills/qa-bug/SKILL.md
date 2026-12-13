@@ -32,6 +32,8 @@ Cho tôi biết:
 | 7 | Tần suất lỗi | A: 100% mỗi lần reproduce / B: Intermittent (~___%) / C: Khác: ___ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Phân loại severity
 
 Đánh giá dựa trên impact:
@@ -60,3 +62,5 @@ Trước khi submit:
 | 2 | Severity [X] có đúng không? | A: Đúng / B: Cao hơn — lên: ___ / C: Thấp hơn — xuống: ___ / D: Khác: ___ |
 | 3 | Cần tag thêm người nào không? | A: Không / B: Có — username: ___ / C: Khác: ___ |
 ```
+
+**Chờ confirm.**

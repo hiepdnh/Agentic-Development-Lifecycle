@@ -43,6 +43,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Read the current glossary
 
 Read the entire `templates/jp-vn-en-glossary.md`.
@@ -79,6 +81,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 After confirmation: edit `templates/jp-vn-en-glossary.md` — add to the correct section alphabetically (JP reading order).
 
 #### 3b. Resolve translation conflicts
@@ -107,6 +111,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 After confirmation: update the glossary + search-replace in `docs/` for consistency.
 

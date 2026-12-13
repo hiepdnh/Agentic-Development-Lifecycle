@@ -42,6 +42,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### CI Quality Gate (phải pass trước khi deploy)
 
 ```
@@ -163,3 +165,5 @@ question({
 })
 
 **Không deploy cho đến khi tất cả câu hỏi trên được trả lời.**
+
+**Chờ confirm.**

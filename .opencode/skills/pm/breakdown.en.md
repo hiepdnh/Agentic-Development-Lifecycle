@@ -54,6 +54,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Propose task breakdown (2-3 options)
 
 ```
@@ -115,6 +117,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ---
 

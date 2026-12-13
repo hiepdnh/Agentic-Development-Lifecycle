@@ -30,6 +30,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo Test Plan
 
 Tạo file `docs/tasks/[TASK-ID]/test-plan.md` sử dụng template `templates/test-plan.md`. Điền vào:
@@ -72,6 +74,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ### Bước 5 — (Optional) Spawn subagent: test-gen
 

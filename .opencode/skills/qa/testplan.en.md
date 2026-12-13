@@ -30,6 +30,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Create Test Plan
 
 Create file `docs/tasks/[TASK-ID]/test-plan.md` using template `templates/test-plan.en.md`. Fill in:
@@ -72,6 +74,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ### Step 5 — (Optional) Spawn subagent: test-gen
 

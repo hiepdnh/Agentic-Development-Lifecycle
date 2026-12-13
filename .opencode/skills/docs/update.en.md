@@ -63,6 +63,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Propose specific update content
 
 For each file needing update, display the diff clearly:
@@ -99,6 +101,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ### Step 5 — After applying
 

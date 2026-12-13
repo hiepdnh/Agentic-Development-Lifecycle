@@ -49,6 +49,8 @@ I suggest starting with Direction A because [reason].
 Who will check which direction?
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Create RCA Template
 
 After the incident is resolved, create `docs/reports/INC-[XXX]-RCA.md` using template `templates/incident-report.en.md`.
@@ -77,3 +79,5 @@ Important questions:
 | 3 | Is there any contributing factor that was missed? | A: No / B: Yes — factor: ___ / C: Other: ___ |
 | 4 | Who needs to review this RCA before wider sharing? | _(enter name)_ |
 ```
+
+**Wait for confirmation.**

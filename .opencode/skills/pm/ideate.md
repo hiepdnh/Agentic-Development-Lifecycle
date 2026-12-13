@@ -30,6 +30,8 @@ Mô tả cho tôi nghe: vấn đề bạn đang muốn giải quyết là gì?
 (Không cần hoàn chỉnh — rough idea cũng được)
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Diverge: Tạo 5-8 variations
 
 Phân tích ý tưởng qua các lens:
@@ -105,6 +107,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ---
 

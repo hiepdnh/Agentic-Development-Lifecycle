@@ -48,6 +48,8 @@ question({
   ]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Spawn subagent to scan (avoid bloating the main context)
 
 Use an **explorer subagent** (read-only, fast) for parallel survey:
@@ -102,6 +104,8 @@ question({
     }
   ]
 })
+
+**Wait for confirmation.**
 
 ### Step 4 — Generate baseline docs
 
@@ -186,6 +190,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 **Next steps**:
 - If **Take-over**: use `/be:bridge` to review docs + format in JP before sending to the client

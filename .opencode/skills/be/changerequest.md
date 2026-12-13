@@ -64,6 +64,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 2 — Phân tích Impact
 
 Đọc:
@@ -131,6 +133,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 4 — Tạo Change Request Documents
 
 #### 4a. `docs/tasks/[TASK-ID]/cr/CR-[NUMBER]-vn.md` (tiếng Việt — nội bộ)
@@ -185,6 +189,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ---
 

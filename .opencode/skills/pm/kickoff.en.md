@@ -62,6 +62,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Analyze requirements and propose tech stack
 
 Based on input from Step 1 and project context, propose:
@@ -104,6 +106,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Gate: Architecture decisions
 
 After selecting tech stack, confirm initial architecture decisions:
@@ -134,6 +138,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ### Step 4 — Create Project Structure
 
@@ -285,6 +291,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ```
 Next steps:

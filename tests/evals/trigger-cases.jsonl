@@ -1,0 +1,53 @@
+// ADLC trigger eval cases (Tier 2). One JSON object per line. Lines starting with // are ignored.
+// expect: skill folder name, or null = no ADLC skill must fire. not: skills that must NOT fire.
+// category: negative (nothing should fire) | confusable (sibling skills easy to mix up) | positive (extra phrasing)
+// --- negative: general coding / chit-chat — must NOT trigger any ADLC skill
+{"id":"neg-js-closure-vi","lang":"vi","category":"negative","expect":null,"prompt":"Giải thích ngắn gọn closure trong JavaScript là gì, kèm 1 ví dụ."}
+{"id":"neg-regex-en","lang":"en","category":"negative","expect":null,"prompt":"What's a regex that matches a Vietnamese phone number starting with 09 or 03 and 10 digits total? Just give me the pattern."}
+{"id":"neg-sql-ja","lang":"ja","category":"negative","expect":null,"prompt":"PostgreSQL で LEFT JOIN と INNER JOIN の違いを簡単に教えてください。"}
+{"id":"neg-thanks-vi","lang":"vi","category":"negative","expect":null,"prompt":"Cảm ơn nhé, hôm nay vậy là đủ rồi."}
+{"id":"neg-translate-word-ja","lang":"ja","category":"negative","expect":null,"prompt":"「締め切り」を英語で何と言いますか？"}
+{"id":"neg-git-cmd-en","lang":"en","category":"negative","expect":null,"prompt":"How do I undo my last local git commit but keep the changes staged?"}
+{"id":"neg-explain-file-vi","lang":"vi","category":"negative","expect":null,"prompt":"File package.json trong repo này có những script nào?"}
+{"id":"neg-email-polite-ja","lang":"ja","category":"negative","expect":null,"prompt":"社内の同僚に会議を明日に変更したいと伝える短いチャットメッセージを書いて。"}
+// --- confusable: QA family (testplan vs ut vs it vs regression)
+{"id":"conf-ut-not-it-vi","lang":"vi","category":"confusable","expect":"qa-ut","not":["qa-it","qa-testplan"],"prompt":"Viết testcase-functional cho hàm calculateDiscount() theo spec, mỗi case có input, expected output để dev tự chạy UT."}
+{"id":"conf-it-not-ut-en","lang":"en","category":"confusable","expect":"qa-it","not":["qa-ut"],"prompt":"Unit tests passed. I now need E2E scenarios that go through login, search and checkout against the staging environment."}
+{"id":"conf-regression-not-testplan-vi","lang":"vi","category":"confusable","expect":"qa-regression","not":["qa-testplan"],"prompt":"Tuần sau release v2.3 lên production. Cần checklist regression để xác định go/no-go, xem thay đổi lần này ảnh hưởng những module nào."}
+{"id":"conf-testplan-strategy-ja","lang":"ja","category":"confusable","expect":"qa-testplan","not":["qa-ut","qa-it"],"prompt":"新しいポイント機能のテスト戦略と全体のテスト計画（範囲・観点・終了基準）をまとめてください。"}
+// --- confusable: review family (dev-review vs sec-review vs arch-review)
+{"id":"conf-secreview-owasp-en","lang":"en","category":"confusable","expect":"sec-review","not":["dev-review"],"prompt":"Before merging, check this branch specifically for OWASP Top 10 issues — injection, broken auth, secrets in code."}
+{"id":"conf-archreview-design-vi","lang":"vi","category":"confusable","expect":"arch-review","not":["dev-review","arch-adr"],"prompt":"Team đang định tách module thanh toán thành microservice riêng, giao tiếp qua message queue. Review giúp design này có ổn không trước khi code."}
+{"id":"conf-devreview-after-impl-ja","lang":"ja","category":"confusable","expect":"dev-review","not":["sec-review","arch-review"],"prompt":"実装が終わりました。マージ前にコード品質・設計・パフォーマンス・セキュリティをまとめてレビューしてください。"}
+{"id":"conf-adr-not-review-en","lang":"en","category":"confusable","expect":"arch-adr","not":["arch-review"],"prompt":"We decided to use PostgreSQL instead of MongoDB for the order service. Please write up this decision as an ADR."}
+// --- confusable: docs family
+{"id":"conf-docsproject-readme-vi","lang":"vi","category":"confusable","expect":"docs-project","not":["docs-update"],"prompt":"README và hướng dẫn cài đặt đang lỗi thời so với installer mới, cập nhật lại giúp tôi."}
+{"id":"conf-docsupdate-baseline-en","lang":"en","category":"confusable","expect":"docs-update","not":["docs-project"],"prompt":"TASK-118 is verified and merged. Sync the baseline screen and API docs for the user profile page."}
+// --- confusable: PM / SM reporting family
+{"id":"conf-standup-not-status-vi","lang":"vi","category":"confusable","expect":"sm-standup","not":["pm-status"],"prompt":"Đây là update của team sáng nay: An xong API login, đang làm logout; Bình bị block vì chưa có design; Chi review PR #45. Format thành daily standup giúp tôi."}
+{"id":"conf-status-not-dashboard-en","lang":"en","category":"confusable","expect":"pm-status","not":["pm-dashboard","sm-standup"],"prompt":"Write a sprint status report for the client stakeholder: progress vs plan, risks, and what's at risk for the sprint goal."}
+{"id":"conf-dashboard-html-ja","lang":"ja","category":"confusable","expect":"pm-dashboard","not":["pm-status"],"prompt":"docs/tasks 配下のタスクからスプリントのカンバンと健全性テーブルを表示する HTML ダッシュボードを生成してください。"}
+{"id":"conf-retro-not-standup-vi","lang":"vi","category":"confusable","expect":"sm-retro","not":["sm-standup"],"prompt":"Sprint 12 kết thúc rồi, tổng hợp what went well / what didn't từ feedback của team và đưa ra action items."}
+// --- confusable: BA / PM ideation family
+{"id":"conf-ideate-not-spec-vi","lang":"vi","category":"confusable","expect":"pm-ideate","not":["ba-spec"],"prompt":"Tôi có ý tưởng làm tính năng gợi ý sản phẩm bằng AI nhưng còn rất mơ hồ, chưa biết giải quyết vấn đề gì. Brainstorm giúp tôi trước đã."}
+{"id":"conf-userstory-not-breakdown-en","lang":"en","category":"confusable","expect":"ba-user-story","not":["pm-breakdown","ba-spec"],"prompt":"The spec for the loyalty points feature is approved. Turn it into user stories with acceptance criteria."}
+{"id":"conf-breakdown-issues-ja","lang":"ja","category":"confusable","expect":"pm-breakdown","not":["ba-user-story"],"prompt":"このエピックを見積もり付きのタスクに分解して、GitHub Issues を作成してください。"}
+// --- confusable: Bridge Engineer family
+{"id":"conf-cr-not-bridge-ja","lang":"ja","category":"confusable","expect":"be-changerequest","not":["be-bridge"],"prompt":"顧客から承認済み仕様の変更依頼が来ました。CSV 出力に項目を3つ追加したいそうです。影響範囲を分析してください。"}
+{"id":"conf-glossary-not-bridge-vi","lang":"vi","category":"confusable","expect":"be-glossary","not":["be-bridge"],"prompt":"Khách JP hay dùng từ 「締め処理」 mà team dịch lúc thì 'chốt sổ' lúc thì 'đóng kỳ'. Thống nhất và thêm vào glossary giúp tôi."}
+{"id":"conf-bridge-req-ja","lang":"ja","category":"confusable","expect":"be-bridge","not":["ba-spec"],"prompt":"お客様からの要件メールです。曖昧な点を洗い出して、ベトナムチーム向けの仕様に落とし込んでください：「月末に請求データを自動でまとめて担当者に送りたい」"}
+// --- confusable: Dev flow (analyze vs implement vs autopilot vs debug)
+{"id":"conf-analyze-not-implement-vi","lang":"vi","category":"confusable","expect":"dev-analyze","not":["dev-implement","dev-autopilot"],"prompt":"Issue #88 yêu cầu thêm export PDF cho báo cáo. Phân tích xem có những cách làm nào, trade-off ra sao, chưa code vội."}
+{"id":"conf-implement-after-analysis-en","lang":"en","category":"confusable","expect":"dev-implement","not":["dev-analyze","dev-autopilot"],"prompt":"We picked option B in analysis.md for TASK-088. Start implementing it file by file."}
+{"id":"conf-debug-not-incident-vi","lang":"vi","category":"confusable","expect":"dev-debug","not":["ops-incident","qa-bug"],"prompt":"Ở máy local, hàm tính thuế trả về NaN khi số lượng là 0 mà không hiểu tại sao. Debug giúp tôi tìm nguyên nhân gốc."}
+{"id":"conf-incident-prod-en","lang":"en","category":"confusable","expect":"ops-incident","not":["dev-debug"],"prompt":"Production is down — 500 errors on every checkout request since the 14:00 deploy. Help us triage this incident now."}
+{"id":"conf-bug-report-ja","lang":"ja","category":"confusable","expect":"qa-bug","not":["dev-debug"],"prompt":"テスト中に不具合を見つけました。検索結果が2ページ目以降で重複表示されます。開発者向けのバグ報告を作成してください。"}
+// --- confusable: release / handover / deploy
+{"id":"conf-release-notes-not-deploy-vi","lang":"vi","category":"confusable","expect":"pm-release","not":["ops-deploy"],"prompt":"Tổng hợp các PR đã merge trong sprint này thành release notes gửi khách."}
+{"id":"conf-deploy-checklist-en","lang":"en","category":"confusable","expect":"ops-deploy","not":["pm-release","qa-regression"],"prompt":"We're deploying v2.3 to production tonight at 22:00 JST. Give me the deployment checklist and rollback plan."}
+{"id":"conf-handover-ja","lang":"ja","category":"confusable","expect":"pm-handover","not":["ba-reverse"],"prompt":"担当エンジニアが来月退職するので、このプロジェクトの引き継ぎ書一式を作ってください。"}
+{"id":"conf-reverse-not-handover-vi","lang":"vi","category":"confusable","expect":"ba-reverse","not":["pm-handover"],"prompt":"Chúng tôi vừa nhận lại codebase legacy từ vendor cũ, không có tài liệu gì. Phân tích ngược codebase để tạo baseline docs."}
+// --- confusable: setup family
+{"id":"conf-kickoff-not-install-en","lang":"en","category":"confusable","expect":"pm-kickoff","not":["install"],"prompt":"We're starting a brand-new greenfield project for a client. Help me pick the tech stack and set up the docs structure and sprint 0 checklist."}
+{"id":"conf-install-not-kickoff-vi","lang":"vi","category":"confusable","expect":"install","not":["pm-kickoff"],"prompt":"Cài bộ framework Agentic Development Lifecycle vào project hiện tại giúp tôi."}
+{"id":"conf-maintain-ja","lang":"ja","category":"confusable","expect":"pm-maintain","not":["pm-status"],"prompt":"本番稼働後の保守フェーズに入りました。今月の月次保守報告書を作成したいです。"}

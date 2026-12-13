@@ -73,6 +73,8 @@ question({
 })
 ```
 
+**Chờ confirm.**
+
 ### Bước 2 — Triage
 
 Classify theo Maintenance Priority Matrix:
@@ -179,6 +181,8 @@ question({
   }]
 })
 ```
+
+**Chờ confirm.**
 
 ---
 

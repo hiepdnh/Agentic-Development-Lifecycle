@@ -79,6 +79,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 2 — Analyze and clarify the request
 
 Read the request and identify:
@@ -112,6 +114,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ### Step 3 — Create deliverables
 
@@ -239,6 +243,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 Checklist:
 - JP ↔ VN terms consistent throughout all documents

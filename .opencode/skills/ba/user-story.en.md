@@ -53,6 +53,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Create User Stories
 
 Create each User Story using template `templates/user-story.en.md`.
@@ -97,6 +99,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ---
 

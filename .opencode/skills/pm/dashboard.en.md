@@ -64,6 +64,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ---
 
 ## Notes

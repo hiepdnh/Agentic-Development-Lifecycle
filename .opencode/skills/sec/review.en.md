@@ -92,6 +92,8 @@ Classify each finding into the 3 tiers:
 - [ ] Dependencies: OK / [X CVEs need update]
 ```
 
+**Wait for confirmation.**
+
 ### Step 3 — Final Gate
 
 question({
@@ -104,6 +106,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 ---
 

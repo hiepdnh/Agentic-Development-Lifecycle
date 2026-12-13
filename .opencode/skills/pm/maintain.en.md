@@ -73,6 +73,8 @@ question({
 })
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Triage
 
 Classify using the Maintenance Priority Matrix:
@@ -179,6 +181,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ---
 

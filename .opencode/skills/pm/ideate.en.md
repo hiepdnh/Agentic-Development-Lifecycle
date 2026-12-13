@@ -30,6 +30,8 @@ Describe what problem you're trying to solve?
 (No need to be complete — a rough idea is fine)
 ```
 
+**Wait for confirmation.**
+
 ### Step 2 — Diverge: Generate 5-8 variations
 
 Analyze the idea through these lenses:
@@ -105,6 +107,8 @@ question({
   }]
 })
 ```
+
+**Wait for confirmation.**
 
 ---
 

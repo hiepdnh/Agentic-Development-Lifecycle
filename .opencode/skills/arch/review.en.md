@@ -45,6 +45,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Analyze and Review
 
 Evaluate through these lenses:
@@ -100,3 +102,5 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**

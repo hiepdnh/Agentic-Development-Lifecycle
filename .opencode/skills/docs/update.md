@@ -63,6 +63,8 @@ question({
   }]
 })
 
+**Chờ confirm.**
+
 ### Bước 3 — Đề xuất nội dung update cụ thể
 
 Với mỗi file cần update, hiển thị diff rõ ràng:
@@ -99,6 +101,8 @@ question({
     ]
   }]
 })
+
+**Chờ confirm.**
 
 ### Bước 5 — Sau khi apply
 

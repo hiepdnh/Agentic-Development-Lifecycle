@@ -39,6 +39,8 @@ Trước khi soạn test plan, tôi cần hỏi:
 | 4 | Regression scope — những gì cần retest? | _(liệt kê features/flows cần retest)_ |
 ```
 
+**Chờ confirm.**
+
 ### Bước 3 — Tạo Test Plan
 
 Tạo `docs/tasks/[TASK-ID]/test-plan.md` sử dụng template `templates/test-plan.md`.
@@ -73,6 +75,8 @@ Test plan đã soạn xong với [N] test cases.
 | 3 | Exit criteria có đủ chặt không? | A: Đủ rồi / B: Cần thêm điều kiện: ___ / C: Khác: ___ |
 | 4 | Muốn tôi generate code test tự động từ test plan không? | A: Có / B: Không — sẽ viết tay / C: Khác: ___ |
 ```
+
+**Chờ confirm.**
 
 ### Bước 5 — (Optional) Spawn subagent: test-gen
 

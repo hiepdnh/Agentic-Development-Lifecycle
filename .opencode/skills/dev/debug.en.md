@@ -48,6 +48,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 **Ask First Gate**: If the bug occurs on production with real users → notify the team immediately before debugging. See `assets/ask-first-gates.md`.
 
 ### Step 2 — Localize
@@ -56,23 +58,23 @@ Spawn a subagent to read related code (read-only):
 
 task(
   description: "Find code related to reported bug",
-  prompt: "Tìm code xử lý [behavior mô tả]. Trả về file:line và flow từ entry point đến điểm có thể fail. Không sửa gì.",
+  prompt: "Find the code that handles [described behavior]. Return file:line and the flow from entry point to the likely failure point. Do not modify anything.",
   subagent_type: "explorer"
 )
 
 Present results:
 
 ```
-## Tôi xác định vùng code có thể là nguồn lỗi:
+## Code areas that may be the source of the bug:
 
-1. [file:line] — [lý do suspect]
-2. [file:line] — [lý do suspect]
+1. [file:line] — [why it is suspect]
+2. [file:line] — [why it is suspect]
 
-Hypothesis:
-- H1: [Giả thuyết 1 về nguyên nhân]
-- H2: [Giả thuyết 2]
+Hypotheses:
+- H1: [Hypothesis 1 about the cause]
+- H2: [Hypothesis 2]
 
-Tôi sẽ kiểm tra H1 trước vì [lý do].
+I will check H1 first because [reason].
 ```
 
 Use the `question` tool:
@@ -88,6 +90,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Reduce
 
 Create a minimal reproduction — the smallest code that can trigger the bug.
@@ -95,10 +99,10 @@ Create a minimal reproduction — the smallest code that can trigger the bug.
 ```
 ## Minimal reproduction:
 
-[Code snippet hoặc steps tối thiểu]
+[Minimal code snippet or steps]
 
-Lỗi có reproduce với code này không?
-(Nếu không → vấn đề nằm ở interaction với phần khác, không phải đây)
+Does the bug reproduce with this code?
+(If not → the problem lies in the interaction with another part, not here)
 ```
 
 **Do not proceed without a minimal reproduction.**
@@ -118,6 +122,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 **Ask First Gate**: If the fix involves any sensitive changes (`assets/ask-first-gates.md`) → requires senior review before applying.
 
 ### Step 5 — Guard
@@ -132,8 +138,10 @@ question({
       { label: "Not needed", description: "Fix is sufficient" },
       { label: "Add tests", description: "Add regression tests" },
     ]
-  }])
-}
+  }]
+})
+
+**Wait for confirmation.**
 
 ---
 

@@ -63,6 +63,8 @@ question({
   }]
 })
 
+**Wait for confirmation.**
+
 ### Step 3 — Draft the Specification Document
 
 After receiving the answers, create `docs/tasks/[TASK-ID]/requirements.md` using template `templates/task-doc-requirements.en.md`.
@@ -107,6 +109,8 @@ question({
     ]
   }]
 })
+
+**Wait for confirmation.**
 
 If everything is fine, I will save the file and you can use `/ba:user-story` to create User Stories from this spec.
 
